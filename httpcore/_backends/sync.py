@@ -136,7 +136,6 @@ class SyncStream(NetworkStream):
             while buffer:
                 self._sock.settimeout(timeout)
                 n = self._sock.send(buffer)
-                buffer = buffer[n:]
 
     def close(self) -> None:
         self._sock.close()

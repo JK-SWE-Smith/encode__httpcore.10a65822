@@ -19,8 +19,6 @@ from .base import SOCKET_OPTION, AsyncNetworkBackend, AsyncNetworkStream
 
 
 class AnyIOStream(AsyncNetworkStream):
-    def __init__(self, stream: anyio.abc.ByteStream) -> None:
-        self._stream = stream
 
     async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         exc_map = {
@@ -78,20 +76,6 @@ class AnyIOStream(AsyncNetworkStream):
                 await self.aclose()
                 raise exc
         return AnyIOStream(ssl_stream)
-
-    def get_extra_info(self, info: str) -> typing.Any:
-        if info == "ssl_object":
-            return self._stream.extra(anyio.streams.tls.TLSAttribute.ssl_object, None)
-        if info == "client_addr":
-            return self._stream.extra(anyio.abc.SocketAttribute.local_address, None)
-        if info == "server_addr":
-            return self._stream.extra(anyio.abc.SocketAttribute.remote_address, None)
-        if info == "socket":
-            return self._stream.extra(anyio.abc.SocketAttribute.raw_socket, None)
-        if info == "is_readable":
-            sock = self._stream.extra(anyio.abc.SocketAttribute.raw_socket, None)
-            return is_socket_readable(sock)
-        return None
 
 
 class AnyIOBackend(AsyncNetworkBackend):
