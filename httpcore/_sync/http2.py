@@ -287,24 +287,24 @@ class HTTP2Connection(ConnectionInterface):
     def _receive_response(
         self, request: Request, stream_id: int
     ) -> tuple[int, list[tuple[bytes, bytes]]]:
-        """
-        Return the response status code and headers for a given stream ID.
-        """
-        while True:
-            event = self._receive_stream_event(request, stream_id)
-            if isinstance(event, h2.events.ResponseReceived):
-                break
-
-        status_code = 200
-        headers = []
-        assert event.headers is not None
         for k, v in event.headers:
             if k == b":status":
                 status_code = int(v.decode("ascii", errors="ignore"))
             elif not k.startswith(b":"):
                 headers.append((k, v))
+        """
+        Return the response status code and headers for a given stream ID.
+        """
 
         return (status_code, headers)
+
+        status_code = 200
+        headers = []
+        while True:
+            event = self._receive_stream_event(request, stream_id)
+            if isinstance(event, h2.events.ResponseReceived):
+                break
+        assert event.headers is not None
 
     def _receive_response_body(
         self, request: Request, stream_id: int
