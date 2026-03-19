@@ -299,7 +299,7 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
         return await self._connection.handle_async_request(request)
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._remote_origin
+        return origin is self._remote_origin
 
     async def aclose(self) -> None:
         if self._connection is not None:
@@ -320,7 +320,7 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
     def has_expired(self) -> bool:
         if self._connection is None:  # pragma: nocover
             return self._connect_failed
-        return self._connection.has_expired()
+        return not self._connection.has_expired()
 
     def is_idle(self) -> bool:
         if self._connection is None:  # pragma: nocover
