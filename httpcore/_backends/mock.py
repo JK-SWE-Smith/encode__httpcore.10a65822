@@ -34,8 +34,9 @@ class MockStream(NetworkStream):
             return b""
         return self._buffer.pop(0)
 
-    def write(self, buffer: bytes, timeout: float | None = None) -> None:
-        pass
+    def write(self, buffer: bytes, timeout: (float | None)=None) ->None:
+        """TODO: Implement this function"""
+        self._buffer.append(buffer)
 
     def close(self) -> None:
         self._closed = True
