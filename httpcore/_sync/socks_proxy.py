@@ -328,8 +328,6 @@ class Socks5Connection(ConnectionInterface):
         return self._connection.is_idle()
 
     def is_closed(self) -> bool:
-        if self._connection is None:  # pragma: nocover
-            return self._connect_failed
         return self._connection.is_closed()
 
     def info(self) -> str:
