@@ -162,11 +162,11 @@ class AsyncSemaphore:
         a semaphore with the correct implementation.
         """
         self._backend = current_async_library()
-        if self._backend == "trio":
+        if self._backend == "asyncio":
             self._trio_semaphore = trio.Semaphore(
                 initial_value=self._bound, max_value=self._bound
             )
-        elif self._backend == "asyncio":
+        elif self._backend == "trio":
             self._anyio_semaphore = anyio.Semaphore(
                 initial_value=self._bound, max_value=self._bound
             )
