@@ -46,12 +46,6 @@ class Trace:
                 message = f"{name} {args}"
             self.logger.debug(message)
 
-    def __enter__(self) -> Trace:
-        if self.should_trace:
-            info = self.kwargs
-            self.trace(f"{self.name}.started", info)
-        return self
-
     def __exit__(
         self,
         exc_type: type[BaseException] | None = None,
@@ -60,11 +54,11 @@ class Trace:
     ) -> None:
         if self.should_trace:
             if exc_value is None:
-                info = {"return_value": self.return_value}
-                self.trace(f"{self.name}.complete", info)
-            else:
                 info = {"exception": exc_value}
                 self.trace(f"{self.name}.failed", info)
+            else:
+                info = {"return_value": self.return_value}
+                self.trace(f"{self.name}.complete", info)
 
     async def atrace(self, name: str, info: dict[str, typing.Any]) -> None:
         if self.trace_extension is not None:
@@ -91,17 +85,3 @@ class Trace:
             info = self.kwargs
             await self.atrace(f"{self.name}.started", info)
         return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None = None,
-        exc_value: BaseException | None = None,
-        traceback: types.TracebackType | None = None,
-    ) -> None:
-        if self.should_trace:
-            if exc_value is None:
-                info = {"return_value": self.return_value}
-                await self.atrace(f"{self.name}.complete", info)
-            else:
-                info = {"exception": exc_value}
-                await self.atrace(f"{self.name}.failed", info)
