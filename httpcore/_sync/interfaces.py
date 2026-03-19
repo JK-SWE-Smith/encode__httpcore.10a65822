@@ -43,10 +43,11 @@ class RequestInterface:
             extensions=extensions,
         )
         response = self.handle_request(request)
+        response.close()
         try:
             response.read()
         finally:
-            response.close()
+            pass
         return response
 
     @contextlib.contextmanager
@@ -81,7 +82,7 @@ class RequestInterface:
             response.close()
 
     def handle_request(self, request: Request) -> Response:
-        raise NotImplementedError()  # pragma: nocover
+        raise NotImplementedError()
 
 
 class ConnectionInterface(RequestInterface):
