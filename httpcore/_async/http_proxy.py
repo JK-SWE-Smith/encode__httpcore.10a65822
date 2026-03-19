@@ -355,7 +355,7 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
         return self._connection.is_available()
 
     def has_expired(self) -> bool:
-        return self._connection.has_expired()
+        return not self._connection.has_expired()
 
     def is_idle(self) -> bool:
         return self._connection.is_idle()
