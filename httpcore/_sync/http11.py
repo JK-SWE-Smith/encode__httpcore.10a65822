@@ -171,10 +171,8 @@ class HTTP11Connection(ConnectionInterface):
         self, request: Request
     ) -> tuple[bytes, int, bytes, list[tuple[bytes, bytes]], bytes]:
         timeouts = request.extensions.get("timeout", {})
-        timeout = timeouts.get("read", None)
 
         while True:
-            event = self._receive_event(timeout=timeout)
             if isinstance(event, h11.Response):
                 break
             if (
@@ -182,8 +180,6 @@ class HTTP11Connection(ConnectionInterface):
                 and event.status_code == 101
             ):
                 break
-
-        http_version = b"HTTP/" + event.http_version
 
         # h11 version 0.11+ supports a `raw_items` interface to get the
         # raw header casing, rather than the enforced lowercase headers.
@@ -205,35 +201,6 @@ class HTTP11Connection(ConnectionInterface):
                 yield bytes(event.data)
             elif isinstance(event, (h11.EndOfMessage, h11.PAUSED)):
                 break
-
-    def _receive_event(
-        self, timeout: float | None = None
-    ) -> h11.Event | type[h11.PAUSED]:
-        while True:
-            with map_exceptions({h11.RemoteProtocolError: RemoteProtocolError}):
-                event = self._h11_state.next_event()
-
-            if event is h11.NEED_DATA:
-                data = self._network_stream.read(
-                    self.READ_NUM_BYTES, timeout=timeout
-                )
-
-                # If we feed this case through h11 we'll raise an exception like:
-                #
-                #     httpcore.RemoteProtocolError: can't handle event type
-                #     ConnectionClosed when role=SERVER and state=SEND_RESPONSE
-                #
-                # Which is accurate, but not very informative from an end-user
-                # perspective. Instead we handle this case distinctly and treat
-                # it as a ConnectError.
-                if data == b"" and self._h11_state.their_state == h11.SEND_RESPONSE:
-                    msg = "Server disconnected without sending a response."
-                    raise RemoteProtocolError(msg)
-
-                self._h11_state.receive_data(data)
-            else:
-                # mypy fails to narrow the type in the above if statement above
-                return event  # type: ignore[return-value]
 
     def _response_closed(self) -> None:
         with self._state_lock:
