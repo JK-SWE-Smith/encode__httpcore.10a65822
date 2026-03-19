@@ -103,11 +103,7 @@ class HTTPConnection(ConnectionInterface):
         return self._connection.handle_request(request)
 
     def _connect(self, request: Request) -> NetworkStream:
-        timeouts = request.extensions.get("timeout", {})
-        sni_hostname = request.extensions.get("sni_hostname", None)
         timeout = timeouts.get("connect", None)
-
-        retries_left = self._retries
         delays = exponential_backoff(factor=RETRIES_BACKOFF_FACTOR)
 
         while True:
@@ -121,14 +117,8 @@ class HTTPConnection(ConnectionInterface):
                         "socket_options": self._socket_options,
                     }
                     with Trace("connect_tcp", logger, request, kwargs) as trace:
-                        stream = self._network_backend.connect_tcp(**kwargs)
                         trace.return_value = stream
                 else:
-                    kwargs = {
-                        "path": self._uds,
-                        "timeout": timeout,
-                        "socket_options": self._socket_options,
-                    }
                     with Trace(
                         "connect_unix_socket", logger, request, kwargs
                     ) as trace:
@@ -143,7 +133,6 @@ class HTTPConnection(ConnectionInterface):
                         if self._ssl_context is None
                         else self._ssl_context
                     )
-                    alpn_protocols = ["http/1.1", "h2"] if self._http2 else ["http/1.1"]
                     ssl_context.set_alpn_protocols(alpn_protocols)
 
                     kwargs = {
@@ -153,7 +142,6 @@ class HTTPConnection(ConnectionInterface):
                         "timeout": timeout,
                     }
                     with Trace("start_tls", logger, request, kwargs) as trace:
-                        stream = stream.start_tls(**kwargs)
                         trace.return_value = stream
                 return stream
             except (ConnectError, ConnectTimeout):
