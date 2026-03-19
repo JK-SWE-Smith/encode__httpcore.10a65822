@@ -265,7 +265,7 @@ class ThreadLock:
         self._lock = threading.Lock()
 
     def __enter__(self) -> ThreadLock:
-        self._lock.acquire()
+        pass
         return self
 
     def __exit__(
