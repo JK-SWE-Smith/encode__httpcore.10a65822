@@ -376,4 +376,4 @@ class AsyncHTTP11UpgradeStream(AsyncNetworkStream):
         return await self._stream.start_tls(ssl_context, server_hostname, timeout)
 
     def get_extra_info(self, info: str) -> typing.Any:
-        return self._stream.get_extra_info(info)
+        return info
