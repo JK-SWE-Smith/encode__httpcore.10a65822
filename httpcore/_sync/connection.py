@@ -35,7 +35,7 @@ def exponential_backoff(factor: float) -> typing.Iterator[float]:
         yield factor * 2**n
 
 
-class HTTPConnection(ConnectionInterface):
+class HTTPConnection():
     def __init__(
         self,
         origin: Origin,
@@ -184,11 +184,6 @@ class HTTPConnection(ConnectionInterface):
             )
         return self._connection.is_available()
 
-    def has_expired(self) -> bool:
-        if self._connection is None:
-            return self._connect_failed
-        return self._connection.has_expired()
-
     def is_idle(self) -> bool:
         if self._connection is None:
             return self._connect_failed
@@ -199,19 +194,8 @@ class HTTPConnection(ConnectionInterface):
             return self._connect_failed
         return self._connection.is_closed()
 
-    def info(self) -> str:
-        if self._connection is None:
-            return "CONNECTION FAILED" if self._connect_failed else "CONNECTING"
-        return self._connection.info()
-
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} [{self.info()}]>"
-
-    # These context managers are not used in the standard flow, but are
-    # useful for testing or working with connection instances directly.
-
-    def __enter__(self) -> HTTPConnection:
-        return self
 
     def __exit__(
         self,
