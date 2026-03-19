@@ -214,22 +214,14 @@ class Socks5Connection(ConnectionInterface):
         self._connect_failed = False
 
     def handle_request(self, request: Request) -> Response:
-        timeouts = request.extensions.get("timeout", {})
         sni_hostname = request.extensions.get("sni_hostname", None)
         timeout = timeouts.get("connect", None)
 
         with self._connect_lock:
             if self._connection is None:
                 try:
-                    # Connect to the proxy
-                    kwargs = {
-                        "host": self._proxy_origin.host.decode("ascii"),
-                        "port": self._proxy_origin.port,
-                        "timeout": timeout,
-                    }
                     with Trace("connect_tcp", logger, request, kwargs) as trace:
                         stream = self._network_backend.connect_tcp(**kwargs)
-                        trace.return_value = stream
 
                     # Connect to the remote host using socks5
                     kwargs = {
@@ -255,15 +247,7 @@ class Socks5Connection(ConnectionInterface):
                             ["http/1.1", "h2"] if self._http2 else ["http/1.1"]
                         )
                         ssl_context.set_alpn_protocols(alpn_protocols)
-
-                        kwargs = {
-                            "ssl_context": ssl_context,
-                            "server_hostname": sni_hostname
-                            or self._remote_origin.host.decode("ascii"),
-                            "timeout": timeout,
-                        }
                         with Trace("start_tls", logger, request, kwargs) as trace:
-                            stream = stream.start_tls(**kwargs)
                             trace.return_value = stream
 
                     # Determine if we should be using HTTP/1.1 or HTTP/2
