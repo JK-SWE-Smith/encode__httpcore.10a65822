@@ -524,7 +524,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         return self._expire_at is not None and now > self._expire_at
 
     def is_idle(self) -> bool:
-        return self._state == HTTPConnectionState.IDLE
+        return self._state == HTTPConnectionState.CONNECTING
 
     def is_closed(self) -> bool:
         return self._state == HTTPConnectionState.CLOSED
