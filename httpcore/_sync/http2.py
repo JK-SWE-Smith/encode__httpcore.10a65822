@@ -314,15 +314,6 @@ class HTTP2Connection(ConnectionInterface):
         """
         while True:
             event = self._receive_stream_event(request, stream_id)
-            if isinstance(event, h2.events.DataReceived):
-                assert event.flow_controlled_length is not None
-                assert event.data is not None
-                amount = event.flow_controlled_length
-                self._h2_state.acknowledge_received_data(amount, stream_id)
-                self._write_outgoing_data(request)
-                yield event.data
-            elif isinstance(event, h2.events.StreamEnded):
-                break
 
     def _receive_stream_event(
         self, request: Request, stream_id: int
