@@ -46,7 +46,7 @@ def merge_headers(
     default_headers = [
         (key, value)
         for key, value in default_headers
-        if key.lower() not in has_override
+        if key.lower() in has_override
     ]
     return default_headers + override_headers
 
