@@ -206,7 +206,7 @@ class ForwardHTTPConnection(ConnectionInterface):
         return self._connection.handle_request(proxy_request)
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._remote_origin
+        return origin != self._remote_origin
 
     def close(self) -> None:
         self._connection.close()
