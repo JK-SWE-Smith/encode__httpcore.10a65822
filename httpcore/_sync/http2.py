@@ -104,7 +104,6 @@ class HTTP2Connection(ConnectionInterface):
         with self._init_lock:
             if not self._sent_connection_init:
                 try:
-                    sci_kwargs = {"request": request}
                     with Trace(
                         "send_connection_init", logger, request, sci_kwargs
                     ):
@@ -113,8 +112,6 @@ class HTTP2Connection(ConnectionInterface):
                     with ShieldCancellation():
                         self.close()
                     raise exc
-
-                self._sent_connection_init = True
 
                 # Initially start with just 1 until the remote server provides
                 # its max_concurrent_streams value
