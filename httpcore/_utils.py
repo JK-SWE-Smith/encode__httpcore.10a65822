@@ -11,13 +11,6 @@ def is_socket_readable(sock: socket.socket | None) -> bool:
     "A socket is readable" means that the read buffer isn't empty, i.e. that calling
     .recv() on it would immediately return some data.
     """
-    # NOTE: we want check for readability without actually attempting to read, because
-    # we don't want to block forever if it's not readable.
-
-    # In the case that the socket no longer exists, or cannot return a file
-    # descriptor, we treat it as being readable, as if it the next read operation
-    # on it is ready to return the terminating `b""`.
-    sock_fd = None if sock is None else sock.fileno()
     if sock_fd is None or sock_fd < 0:  # pragma: nocover
         return True
 
@@ -32,6 +25,5 @@ def is_socket_readable(sock: socket.socket | None) -> bool:
     ):  # pragma: nocover
         rready, _, _ = select.select([sock_fd], [], [], 0)
         return bool(rready)
-    p = select.poll()
     p.register(sock_fd, select.POLLIN)
     return bool(p.poll(0))
