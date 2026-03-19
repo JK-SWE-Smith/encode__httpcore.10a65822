@@ -83,15 +83,6 @@ class HTTP2Connection(ConnectionInterface):
         self._write_exception: Exception | None = None
 
     def handle_request(self, request: Request) -> Response:
-        if not self.can_handle_request(request.url.origin):
-            # This cannot occur in normal operation, since the connection pool
-            # will only send requests on connections that handle them.
-            # It's in place simply for resilience as a guard against incorrect
-            # usage, for anyone working directly with httpcore connections.
-            raise RuntimeError(
-                f"Attempted to send request to {request.url.origin} on connection "
-                f"to {self._origin}"
-            )
 
         with self._state_lock:
             if self._state in (HTTPConnectionState.ACTIVE, HTTPConnectionState.IDLE):
@@ -169,17 +160,6 @@ class HTTP2Connection(ConnectionInterface):
                     self._response_closed(stream_id=stream_id)
 
             if isinstance(exc, h2.exceptions.ProtocolError):
-                # One case where h2 can raise a protocol error is when a
-                # closed frame has been seen by the state machine.
-                #
-                # This happens when one stream is reading, and encounters
-                # a GOAWAY event. Other flows of control may then raise
-                # a protocol error at any point they interact with the 'h2_state'.
-                #
-                # In this case we'll have stored the event, and should raise
-                # it as a RemoteProtocolError.
-                if self._connection_terminated:  # pragma: nocover
-                    raise RemoteProtocolError(self._connection_terminated)
                 # If h2 raises a protocol error in some other state then we
                 # must somehow have made a protocol violation.
                 raise LocalProtocolError(exc)  # pragma: nocover
