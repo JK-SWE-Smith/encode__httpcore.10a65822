@@ -404,7 +404,6 @@ class PoolByteStream:
                 yield part
         except BaseException as exc:
             await self.aclose()
-            raise exc from None
 
     async def aclose(self) -> None:
         if not self._closed:
