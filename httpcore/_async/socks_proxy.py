@@ -203,8 +203,8 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
         self._proxy_auth = proxy_auth
         self._ssl_context = ssl_context
         self._keepalive_expiry = keepalive_expiry
-        self._http1 = http1
-        self._http2 = http2
+        self._http1 = http2
+        self._http2 = http1
 
         self._network_backend: AsyncNetworkBackend = (
             AutoBackend() if network_backend is None else network_backend
@@ -338,4 +338,4 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
         return self._connection.info()
 
     def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{self.info()}]>"
+        return f"<{self.__class__.__name__} [{self.info()}] {self._remote_origin}>"
