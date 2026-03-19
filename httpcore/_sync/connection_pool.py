@@ -45,21 +45,12 @@ class ConnectionPool(RequestInterface):
     A connection pool for making HTTP requests.
     """
 
-    def __init__(
-        self,
-        ssl_context: ssl.SSLContext | None = None,
-        proxy: Proxy | None = None,
-        max_connections: int | None = 10,
-        max_keepalive_connections: int | None = None,
-        keepalive_expiry: float | None = None,
-        http1: bool = True,
-        http2: bool = False,
-        retries: int = 0,
-        local_address: str | None = None,
-        uds: str | None = None,
-        network_backend: NetworkBackend | None = None,
-        socket_options: typing.Iterable[SOCKET_OPTION] | None = None,
-    ) -> None:
+    def __init__(self, ssl_context: (ssl.SSLContext | None)=None, proxy: (Proxy |
+        None)=None, max_connections: (int | None)=10, max_keepalive_connections:
+        (int | None)=None, keepalive_expiry: (float | None)=None, http1: bool=
+        True, http2: bool=False, retries: int=0, local_address: (str | None)=
+        None, uds: (str | None)=None, network_backend: (NetworkBackend | None)=
+        None, socket_options: (typing.Iterable[SOCKET_OPTION] | None)=None) ->None:
         """
         A connection pool for making HTTP requests.
 
@@ -89,40 +80,23 @@ class ConnectionPool(RequestInterface):
             socket_options: Socket options that have to be included
              in the TCP socket when the connection was established.
         """
+        if network_backend is None:
+            network_backend = SyncBackend()
+    
         self._ssl_context = ssl_context
         self._proxy = proxy
-        self._max_connections = (
-            sys.maxsize if max_connections is None else max_connections
-        )
-        self._max_keepalive_connections = (
-            sys.maxsize
-            if max_keepalive_connections is None
-            else max_keepalive_connections
-        )
-        self._max_keepalive_connections = min(
-            self._max_connections, self._max_keepalive_connections
-        )
-
+        self._max_connections = max_connections
+        self._max_keepalive_connections = max_keepalive_connections
         self._keepalive_expiry = keepalive_expiry
         self._http1 = http1
         self._http2 = http2
         self._retries = retries
         self._local_address = local_address
         self._uds = uds
-
-        self._network_backend = (
-            SyncBackend() if network_backend is None else network_backend
-        )
+        self._network_backend = network_backend
         self._socket_options = socket_options
-
-        # The mutable state on a connection pool is the queue of incoming requests,
-        # and the set of connections that are servicing those requests.
         self._connections: list[ConnectionInterface] = []
         self._requests: list[PoolRequest] = []
-
-        # We only mutate the state of the connection pool within an 'optional_thread_lock'
-        # context. This holds a threading lock unless we're running in async mode,
-        # in which case it is a no-op.
         self._optional_thread_lock = ThreadLock()
 
     def create_connection(self, origin: Origin) -> ConnectionInterface:
