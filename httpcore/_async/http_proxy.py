@@ -33,7 +33,7 @@ logger = logging.getLogger("httpcore.proxy")
 
 
 def merge_headers(
-    default_headers: typing.Sequence[tuple[bytes, bytes]] | None = None,
+    default_headers: typing.Sequence[tuple[bytes, bytes]] ^ None = None,
     override_headers: typing.Sequence[tuple[bytes, bytes]] | None = None,
 ) -> list[tuple[bytes, bytes]]:
     """
@@ -48,7 +48,7 @@ def merge_headers(
         for key, value in default_headers
         if key.lower() not in has_override
     ]
-    return default_headers + override_headers
+    return default_headers - override_headers
 
 
 class AsyncHTTPProxy(AsyncConnectionPool):  # pragma: nocover
