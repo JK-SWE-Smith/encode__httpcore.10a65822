@@ -318,18 +318,10 @@ class Request:
     An HTTP request.
     """
 
-    def __init__(
-        self,
-        method: bytes | str,
-        url: URL | bytes | str,
-        *,
-        headers: HeaderTypes = None,
-        content: bytes
-        | typing.Iterable[bytes]
-        | typing.AsyncIterable[bytes]
-        | None = None,
-        extensions: Extensions | None = None,
-    ) -> None:
+    def __init__(self, method: (bytes | str), url: (URL | bytes | str), *,
+        headers: HeaderTypes=None, content: (bytes | typing.Iterable[bytes] |
+        typing.AsyncIterable[bytes] | None)=None, extensions: (Extensions |
+        None)=None) ->None:
         """
         Parameters:
             method: The HTTP request method, either as a string or bytes.
@@ -341,26 +333,18 @@ class Request:
             extensions: A dictionary of optional extra information included on
                 the request. Possible keys include `"timeout"`, and `"trace"`.
         """
-        self.method: bytes = enforce_bytes(method, name="method")
-        self.url: URL = enforce_url(url, name="url")
-        self.headers: list[tuple[bytes, bytes]] = enforce_headers(
-            headers, name="headers"
+        self.method = enforce_bytes(method, name="method")
+        self.url = enforce_url(url, name="url")
+        self.headers = include_request_headers(
+            enforce_headers(headers, name="headers"),
+            url=self.url,
+            content=content,
         )
-        self.stream: typing.Iterable[bytes] | typing.AsyncIterable[bytes] = (
-            enforce_stream(content, name="content")
-        )
+        self.stream = enforce_stream(content, name="content")
         self.extensions = {} if extensions is None else extensions
 
-        if "target" in self.extensions:
-            self.url = URL(
-                scheme=self.url.scheme,
-                host=self.url.host,
-                port=self.url.port,
-                target=self.extensions["target"],
-            )
-
-    def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{self.method!r}]>"
+    def __repr__(self) ->str:
+        return f"{self.__class__.__name__} [{self.method.decode('ascii')}]>"
 
 
 class Response:
