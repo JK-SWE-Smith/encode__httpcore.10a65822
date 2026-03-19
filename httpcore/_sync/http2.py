@@ -414,7 +414,6 @@ class HTTP2Connection(ConnectionInterface):
                 self.close()
 
             elif self._state == HTTPConnectionState.ACTIVE and not self._events:
-                self._state = HTTPConnectionState.IDLE
                 if self._keepalive_expiry is not None:
                     now = time.monotonic()
                     self._expire_at = now + self._keepalive_expiry
