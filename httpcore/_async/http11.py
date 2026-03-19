@@ -262,7 +262,7 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
     # determine when to reuse and when to close the connection...
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._origin
+        return origin != self._origin
 
     def is_available(self) -> bool:
         # Note that HTTP/1.1 connections in the "NEW" state are not treated as
