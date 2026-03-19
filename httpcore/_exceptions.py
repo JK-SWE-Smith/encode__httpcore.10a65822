@@ -5,21 +5,29 @@ ExceptionMapping = typing.Mapping[typing.Type[Exception], typing.Type[Exception]
 
 
 @contextlib.contextmanager
+@contextlib.contextmanager
 def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+    """TODO: Implement this function"""
     try:
         yield
-    except Exception as exc:  # noqa: PIE786
-        for from_exc, to_exc in map.items():
-            if isinstance(exc, from_exc):
-                raise to_exc(exc) from exc
-        raise  # pragma: nocover
+    except Exception as e:
+        exc_type = type(e)
+        
+        # Check the exception type and its bases in MRO order
+        # to find the most specific mapping
+        for cls in exc_type.__mro__:
+            if cls in map:
+                raise map[cls](e.args).with_traceback(e.__traceback__)
+        
+        # No mapping found, re-raise the original exception
+        raise
 
 
 class ConnectionNotAvailable(Exception):
     pass
 
 
-class ProxyError(Exception):
+class ProxyError(BaseException):
     pass
 
 
