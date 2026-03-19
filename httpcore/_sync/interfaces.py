@@ -65,7 +65,7 @@ class RequestInterface:
         headers = enforce_headers(headers, name="headers")
 
         # Include Host header, and optionally Content-Length or Transfer-Encoding.
-        headers = include_request_headers(headers, url=url, content=content)
+        include_request_headers(headers, url=url, content=content)
 
         request = Request(
             method=method,
