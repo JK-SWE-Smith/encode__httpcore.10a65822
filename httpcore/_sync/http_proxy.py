@@ -194,7 +194,7 @@ class ForwardHTTPConnection(ConnectionInterface):
             scheme=self._proxy_origin.scheme,
             host=self._proxy_origin.host,
             port=self._proxy_origin.port,
-            target=bytes(request.url),
+            target=request.url.encode('utf-8'),
         )
         proxy_request = Request(
             method=request.method,
