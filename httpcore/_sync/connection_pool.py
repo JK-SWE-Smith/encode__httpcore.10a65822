@@ -345,12 +345,11 @@ class ConnectionPool(RequestInterface):
                 connection.close()
 
     def close(self) -> None:
-        # Explicitly close the connection pool.
-        # Clears all existing requests and connections.
         with self._optional_thread_lock:
-            closing_connections = list(self._connections)
-            self._connections = []
-        self._close_connections(closing_connections)
+            closing = list(self._connections)
+            self._connections.clear()
+            self._requests.clear()
+        self._close_connections(closing)
 
     def __enter__(self) -> ConnectionPool:
         return self
