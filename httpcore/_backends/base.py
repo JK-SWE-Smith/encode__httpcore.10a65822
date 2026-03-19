@@ -57,25 +57,42 @@ class NetworkBackend:
 
 
 class AsyncNetworkStream:
-    async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
-        raise NotImplementedError()  # pragma: nocover
+    def __init__(self, stream: NetworkStream | None = None) -> None:
+        self._stream = stream
 
-    async def write(self, buffer: bytes, timeout: float | None = None) -> None:
-        raise NotImplementedError()  # pragma: nocover
+    async def read(self, max_bytes: int, timeout: (float | None) = None) -> bytes:
+        if self._stream is None:
+            raise NotImplementedError()
+        import asyncio
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self._stream.read, max_bytes, timeout)
+
+    async def write(self, buffer: bytes, timeout: (float | None) = None) -> None:
+        if self._stream is None:
+            raise NotImplementedError()
+        import asyncio
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self._stream.write, buffer, timeout)
 
     async def aclose(self) -> None:
-        raise NotImplementedError()  # pragma: nocover
+        if self._stream is None:
+            raise NotImplementedError()
+        import asyncio
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self._stream.close)
 
-    async def start_tls(
-        self,
-        ssl_context: ssl.SSLContext,
-        server_hostname: str | None = None,
-        timeout: float | None = None,
-    ) -> AsyncNetworkStream:
-        raise NotImplementedError()  # pragma: nocover
+    async def start_tls(self, ssl_context: ssl.SSLContext, server_hostname: (str | None) = None, timeout: (float | None) = None) -> AsyncNetworkStream:
+        if self._stream is None:
+            raise NotImplementedError()
+        import asyncio
+        loop = asyncio.get_event_loop()
+        new_stream = await loop.run_in_executor(None, self._stream.start_tls, ssl_context, server_hostname, timeout)
+        return AsyncNetworkStream(new_stream)
 
     def get_extra_info(self, info: str) -> typing.Any:
-        return None  # pragma: nocover
+        if self._stream is None:
+            return None
+        return self._stream.get_extra_info(info)
 
 
 class AsyncNetworkBackend:
