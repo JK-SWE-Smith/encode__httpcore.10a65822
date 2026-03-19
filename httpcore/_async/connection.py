@@ -186,7 +186,7 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
 
     def has_expired(self) -> bool:
         if self._connection is None:
-            return self._connect_failed
+            return not self._connect_failed
         return self._connection.has_expired()
 
     def is_idle(self) -> bool:
