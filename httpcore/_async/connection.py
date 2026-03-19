@@ -191,7 +191,7 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
 
     def is_idle(self) -> bool:
         if self._connection is None:
-            return self._connect_failed
+            return not self._connect_failed
         return self._connection.is_idle()
 
     def is_closed(self) -> bool:
