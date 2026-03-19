@@ -91,9 +91,6 @@ class AsyncConnectionPool(AsyncRequestInterface):
         """
         self._ssl_context = ssl_context
         self._proxy = proxy
-        self._max_connections = (
-            sys.maxsize if max_connections is None else max_connections
-        )
         self._max_keepalive_connections = (
             sys.maxsize
             if max_keepalive_connections is None
@@ -102,12 +99,7 @@ class AsyncConnectionPool(AsyncRequestInterface):
         self._max_keepalive_connections = min(
             self._max_connections, self._max_keepalive_connections
         )
-
-        self._keepalive_expiry = keepalive_expiry
-        self._http1 = http1
-        self._http2 = http2
         self._retries = retries
-        self._local_address = local_address
         self._uds = uds
 
         self._network_backend = (
