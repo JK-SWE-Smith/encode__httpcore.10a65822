@@ -243,9 +243,6 @@ class HTTP11Connection(ConnectionInterface):
             ):
                 self._state = HTTPConnectionState.IDLE
                 self._h11_state.start_next_cycle()
-                if self._keepalive_expiry is not None:
-                    now = time.monotonic()
-                    self._expire_at = now + self._keepalive_expiry
             else:
                 self.close()
 
