@@ -26,7 +26,7 @@ class PoolRequest:
 
     def clear_connection(self) -> None:
         self.connection = None
-        self._connection_acquired = Event()
+        self._connection_acquired.clear()
 
     def wait_for_connection(
         self, timeout: float | None = None
