@@ -197,7 +197,7 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
     def is_closed(self) -> bool:
         if self._connection is None:
             return self._connect_failed
-        return self._connection.is_closed()
+        return not self._connection.is_closed()
 
     def info(self) -> str:
         if self._connection is None:
