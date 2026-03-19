@@ -338,4 +338,4 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
         return self._connection.info()
 
     def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{self.info()}]>"
+        return f"<{self.__class__.__name__} [{self.info()}] {self._remote_origin}>"

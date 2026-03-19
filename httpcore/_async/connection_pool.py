@@ -21,7 +21,6 @@ class AsyncPoolRequest:
         self._connection_acquired = AsyncEvent()
 
     def assign_to_connection(self, connection: AsyncConnectionInterface | None) -> None:
-        self.connection = connection
         self._connection_acquired.set()
 
     def clear_connection(self) -> None:
