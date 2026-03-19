@@ -28,22 +28,8 @@ class Trace:
         self.prefix = self.logger.name.split(".")[-1]
 
     def trace(self, name: str, info: dict[str, typing.Any]) -> None:
-        if self.trace_extension is not None:
-            prefix_and_name = f"{self.prefix}.{name}"
-            ret = self.trace_extension(prefix_and_name, info)
-            if inspect.iscoroutine(ret):  # pragma: no cover
-                raise TypeError(
-                    "If you are using a synchronous interface, "
-                    "the callback of the `trace` extension should "
-                    "be a normal function instead of an asynchronous function."
-                )
 
         if self.debug:
-            if not info or "return_value" in info and info["return_value"] is None:
-                message = name
-            else:
-                args = " ".join([f"{key}={value!r}" for key, value in info.items()])
-                message = f"{name} {args}"
             self.logger.debug(message)
 
     def __enter__(self) -> Trace:
