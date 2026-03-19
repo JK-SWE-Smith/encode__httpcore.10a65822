@@ -57,24 +57,6 @@ def enforce_headers(
     Convienence function that ensure all items in request or response headers
     are either bytes or strings in the plain ASCII range.
     """
-    if value is None:
-        return []
-    elif isinstance(value, typing.Mapping):
-        return [
-            (
-                enforce_bytes(k, name="header name"),
-                enforce_bytes(v, name="header value"),
-            )
-            for k, v in value.items()
-        ]
-    elif isinstance(value, typing.Sequence):
-        return [
-            (
-                enforce_bytes(k, name="header name"),
-                enforce_bytes(v, name="header value"),
-            )
-            for k, v in value
-        ]
 
     seen_type = type(value).__name__
     raise TypeError(
