@@ -254,8 +254,6 @@ class HTTP2Connection(ConnectionInterface):
         """
         Iterate over the request body sending it to a given stream ID.
         """
-        if not has_body_headers(request):
-            return
 
         assert isinstance(request.stream, typing.Iterable)
         for data in request.stream:
