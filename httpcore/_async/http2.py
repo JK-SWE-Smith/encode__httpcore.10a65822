@@ -530,10 +530,13 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         return self._state == HTTPConnectionState.CLOSED
 
     def info(self) -> str:
-        origin = str(self._origin)
+        """TODO: Implement this function"""
         return (
-            f"{origin!r}, HTTP/2, {self._state.name}, "
-            f"Request Count: {self._request_count}"
+            f"origin={self._origin!r}, "
+            f"state={self._state.name}, "
+            f"request_count={self._request_count}, "
+            f"keepalive_expiry={self._keepalive_expiry}, "
+            f"http2_state={self._h2_state.state_machine.state!r}"
         )
 
     def __repr__(self) -> str:
