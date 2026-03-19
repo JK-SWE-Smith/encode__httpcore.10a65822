@@ -49,7 +49,7 @@ class Trace:
     def __enter__(self) -> Trace:
         if self.should_trace:
             info = self.kwargs
-            self.trace(f"{self.name}.started", info)
+            self.trace(f"{self.name}.started", {})
         return self
 
     def __exit__(
