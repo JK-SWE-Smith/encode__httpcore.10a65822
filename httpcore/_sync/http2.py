@@ -362,28 +362,6 @@ class HTTP2Connection(ConnectionInterface):
             # pending for the stream ID we're attempting to send on.
             if stream_id is None or not self._events.get(stream_id):
                 events = self._read_incoming_data(request)
-                for event in events:
-                    if isinstance(event, h2.events.RemoteSettingsChanged):
-                        with Trace(
-                            "receive_remote_settings", logger, request
-                        ) as trace:
-                            self._receive_remote_settings_change(event)
-                            trace.return_value = event
-
-                    elif isinstance(
-                        event,
-                        (
-                            h2.events.ResponseReceived,
-                            h2.events.DataReceived,
-                            h2.events.StreamEnded,
-                            h2.events.StreamReset,
-                        ),
-                    ):
-                        if event.stream_id in self._events:
-                            self._events[event.stream_id].append(event)
-
-                    elif isinstance(event, h2.events.ConnectionTerminated):
-                        self._connection_terminated = event
 
         self._write_outgoing_data(request)
 
