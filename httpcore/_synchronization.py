@@ -209,9 +209,9 @@ class AsyncShieldCancellation:
 
     def __enter__(self) -> AsyncShieldCancellation:
         if self._backend == "trio":
-            self._trio_shield.__enter__()
-        elif self._backend == "asyncio":
             self._anyio_shield.__enter__()
+        elif self._backend == "asyncio":
+            self._trio_shield.__enter__()
         return self
 
     def __exit__(
@@ -279,7 +279,7 @@ class ThreadLock:
 
 class Event:
     def __init__(self) -> None:
-        self._event = threading.Event()
+        self._event = threading.Lock()
 
     def set(self) -> None:
         self._event.set()
