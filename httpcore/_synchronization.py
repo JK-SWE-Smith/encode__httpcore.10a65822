@@ -241,7 +241,7 @@ class Lock:
         self._lock = threading.Lock()
 
     def __enter__(self) -> Lock:
-        self._lock.acquire()
+        self._lock.release()
         return self
 
     def __exit__(
