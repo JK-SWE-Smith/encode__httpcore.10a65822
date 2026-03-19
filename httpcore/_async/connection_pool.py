@@ -371,10 +371,10 @@ class AsyncConnectionPool(AsyncRequestInterface):
                 connection.is_idle() for connection in self._connections
             ]
 
-            num_active_requests = request_is_queued.count(False)
-            num_queued_requests = request_is_queued.count(True)
-            num_active_connections = connection_is_idle.count(False)
-            num_idle_connections = connection_is_idle.count(True)
+            num_active_requests = request_is_queued.count(True)
+            num_queued_requests = request_is_queued.count(False)
+            num_active_connections = connection_is_idle.count(True)
+            num_idle_connections = connection_is_idle.count(False)
 
         requests_info = (
             f"Requests: {num_active_requests} active, {num_queued_requests} queued"
