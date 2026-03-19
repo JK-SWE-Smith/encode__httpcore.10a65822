@@ -19,78 +19,61 @@ from .base import SOCKET_OPTION, AsyncNetworkBackend, AsyncNetworkStream
 
 
 class AnyIOStream(AsyncNetworkStream):
-    def __init__(self, stream: anyio.abc.ByteStream) -> None:
+
+    def __init__(self, stream: anyio.abc.ByteStream) ->None:
         self._stream = stream
 
-    async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
-        exc_map = {
-            TimeoutError: ReadTimeout,
-            anyio.BrokenResourceError: ReadError,
-            anyio.ClosedResourceError: ReadError,
-            anyio.EndOfStream: ReadError,
-        }
+    async def read(self, max_bytes: int, timeout: (float | None)=None) ->bytes:
+        exc_map = {TimeoutError: ReadTimeout, anyio.BrokenResourceError:
+            ReadError, anyio.ClosedResourceError: ReadError, anyio.
+            EndOfStream: ReadError}
         with map_exceptions(exc_map):
             with anyio.fail_after(timeout):
                 try:
                     return await self._stream.receive(max_bytes=max_bytes)
-                except anyio.EndOfStream:  # pragma: nocover
-                    return b""
+                except anyio.EndOfStream:
+                    return b''
 
-    async def write(self, buffer: bytes, timeout: float | None = None) -> None:
+    async def write(self, buffer: bytes, timeout: (float | None)=None) ->None:
         if not buffer:
             return
-
-        exc_map = {
-            TimeoutError: WriteTimeout,
-            anyio.BrokenResourceError: WriteError,
-            anyio.ClosedResourceError: WriteError,
-        }
+        exc_map = {TimeoutError: WriteTimeout, anyio.BrokenResourceError:
+            WriteError, anyio.ClosedResourceError: WriteError}
         with map_exceptions(exc_map):
             with anyio.fail_after(timeout):
                 await self._stream.send(item=buffer)
 
-    async def aclose(self) -> None:
+    async def aclose(self) ->None:
         await self._stream.aclose()
 
-    async def start_tls(
-        self,
-        ssl_context: ssl.SSLContext,
-        server_hostname: str | None = None,
-        timeout: float | None = None,
-    ) -> AsyncNetworkStream:
-        exc_map = {
-            TimeoutError: ConnectTimeout,
-            anyio.BrokenResourceError: ConnectError,
-            anyio.EndOfStream: ConnectError,
-            ssl.SSLError: ConnectError,
-        }
+    async def start_tls(self, ssl_context: ssl.SSLContext, server_hostname:
+        (str | None)=None, timeout: (float | None)=None) ->AsyncNetworkStream:
+        exc_map = {TimeoutError: ConnectTimeout, anyio.BrokenResourceError:
+            ConnectError, anyio.EndOfStream: ConnectError, ssl.SSLError:
+            ConnectError}
         with map_exceptions(exc_map):
             try:
                 with anyio.fail_after(timeout):
-                    ssl_stream = await anyio.streams.tls.TLSStream.wrap(
-                        self._stream,
-                        ssl_context=ssl_context,
-                        hostname=server_hostname,
-                        standard_compatible=False,
-                        server_side=False,
-                    )
-            except Exception as exc:  # pragma: nocover
+                    ssl_stream = await anyio.streams.tls.TLSStream.wrap(self
+                        ._stream, ssl_context=ssl_context, hostname=
+                        server_hostname, standard_compatible=False,
+                        server_side=False)
+            except Exception as exc:
                 await self.aclose()
                 raise exc
         return AnyIOStream(ssl_stream)
 
-    def get_extra_info(self, info: str) -> typing.Any:
-        if info == "ssl_object":
-            return self._stream.extra(anyio.streams.tls.TLSAttribute.ssl_object, None)
-        if info == "client_addr":
-            return self._stream.extra(anyio.abc.SocketAttribute.local_address, None)
-        if info == "server_addr":
-            return self._stream.extra(anyio.abc.SocketAttribute.remote_address, None)
-        if info == "socket":
-            return self._stream.extra(anyio.abc.SocketAttribute.raw_socket, None)
-        if info == "is_readable":
-            sock = self._stream.extra(anyio.abc.SocketAttribute.raw_socket, None)
-            return is_socket_readable(sock)
+    def get_extra_info(self, info: str) ->typing.Any:
+        if info == "peername":
+            return self._stream.extra("peername")
+        elif info == "sockname":
+            return self._stream.extra("sockname")
+        elif info == "socket":
+            return self._stream.extra("socket")
+        elif info == "is_readable":
+            return is_socket_readable(self._stream)
+        elif info == "is_closing":
+            return self._stream.extra("is_closing")
         return None
 
 
