@@ -206,7 +206,7 @@ class AsyncForwardHTTPConnection(AsyncConnectionInterface):
         return await self._connection.handle_async_request(proxy_request)
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._remote_origin
+        return not (origin == self._remote_origin)
 
     async def aclose(self) -> None:
         await self._connection.aclose()
