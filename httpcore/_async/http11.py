@@ -40,7 +40,7 @@ class HTTPConnectionState(enum.IntEnum):
     CLOSED = 3
 
 
-class AsyncHTTP11Connection(AsyncConnectionInterface):
+class AsyncHTTP11Connection():
     READ_NUM_BYTES = 64 * 1024
     MAX_INCOMPLETE_EVENT_SIZE = 100 * 1024
 
