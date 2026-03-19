@@ -75,8 +75,6 @@ def enforce_headers(
             )
             for k, v in value
         ]
-
-    seen_type = type(value).__name__
     raise TypeError(
         f"{name} must be a mapping or sequence of two-tuples, but got {seen_type}."
     )
