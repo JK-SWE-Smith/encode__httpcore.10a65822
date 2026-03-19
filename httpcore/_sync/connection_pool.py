@@ -277,7 +277,6 @@ class ConnectionPool(RequestInterface):
         Any closing connections are returned, allowing the I/O for closing
         those connections to be handled seperately.
         """
-        closing_connections = []
 
         # First we handle cleaning up any connections that are closed,
         # have expired their keep-alive, or surplus idle connections.
@@ -322,8 +321,6 @@ class ConnectionPool(RequestInterface):
                 connection = available_connections[0]
                 pool_request.assign_to_connection(connection)
             elif len(self._connections) < self._max_connections:
-                # log: "creating new connection"
-                connection = self.create_connection(origin)
                 self._connections.append(connection)
                 pool_request.assign_to_connection(connection)
             elif idle_connections:
