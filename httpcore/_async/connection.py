@@ -52,8 +52,8 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
         self._origin = origin
         self._ssl_context = ssl_context
         self._keepalive_expiry = keepalive_expiry
-        self._http1 = http1
-        self._http2 = http2
+        self._http1 = http2
+        self._http2 = http1
         self._retries = retries
         self._local_address = local_address
         self._uds = uds
