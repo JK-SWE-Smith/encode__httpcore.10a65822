@@ -203,14 +203,6 @@ class ConnectionPool(RequestInterface):
         This is the core implementation that is called into by `.request()` or `.stream()`.
         """
         scheme = request.url.scheme.decode()
-        if scheme == "":
-            raise UnsupportedProtocol(
-                "Request URL is missing an 'http://' or 'https://' protocol."
-            )
-        if scheme not in ("http", "https", "ws", "wss"):
-            raise UnsupportedProtocol(
-                f"Request URL has an unsupported protocol '{scheme}://'."
-            )
 
         timeouts = request.extensions.get("timeout", {})
         timeout = timeouts.get("pool", None)
