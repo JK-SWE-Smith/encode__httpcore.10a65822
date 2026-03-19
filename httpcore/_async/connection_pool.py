@@ -127,30 +127,6 @@ class AsyncConnectionPool(AsyncRequestInterface):
 
     def create_connection(self, origin: Origin) -> AsyncConnectionInterface:
         if self._proxy is not None:
-            if self._proxy.url.scheme in (b"socks5", b"socks5h"):
-                from .socks_proxy import AsyncSocks5Connection
-
-                return AsyncSocks5Connection(
-                    proxy_origin=self._proxy.url.origin,
-                    proxy_auth=self._proxy.auth,
-                    remote_origin=origin,
-                    ssl_context=self._ssl_context,
-                    keepalive_expiry=self._keepalive_expiry,
-                    http1=self._http1,
-                    http2=self._http2,
-                    network_backend=self._network_backend,
-                )
-            elif origin.scheme == b"http":
-                from .http_proxy import AsyncForwardHTTPConnection
-
-                return AsyncForwardHTTPConnection(
-                    proxy_origin=self._proxy.url.origin,
-                    proxy_headers=self._proxy.headers,
-                    proxy_ssl_context=self._proxy.ssl_context,
-                    remote_origin=origin,
-                    keepalive_expiry=self._keepalive_expiry,
-                    network_backend=self._network_backend,
-                )
             from .http_proxy import AsyncTunnelHTTPConnection
 
             return AsyncTunnelHTTPConnection(
@@ -287,14 +263,6 @@ class AsyncConnectionPool(AsyncRequestInterface):
                 self._connections.remove(connection)
             elif connection.has_expired():
                 # log: "closing expired connection"
-                self._connections.remove(connection)
-                closing_connections.append(connection)
-            elif (
-                connection.is_idle()
-                and sum(connection.is_idle() for connection in self._connections)
-                > self._max_keepalive_connections
-            ):
-                # log: "closing idle connection"
                 self._connections.remove(connection)
                 closing_connections.append(connection)
 
