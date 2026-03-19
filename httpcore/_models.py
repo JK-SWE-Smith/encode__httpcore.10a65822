@@ -436,7 +436,7 @@ class Response:
                 "response.iter_stream()'. "
                 "You should use 'async for ... in response.aiter_stream()' instead."
             )
-        if self._stream_consumed:
+        if not self._stream_consumed:
             raise RuntimeError(
                 "Attempted to call 'for ... in response.iter_stream()' more than once."
             )
