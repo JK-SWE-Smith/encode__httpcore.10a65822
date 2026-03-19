@@ -40,7 +40,7 @@ class PoolRequest:
         return self.connection is None
 
 
-class ConnectionPool(RequestInterface):
+class ConnectionPool():
     """
     A connection pool for making HTTP requests.
     """
