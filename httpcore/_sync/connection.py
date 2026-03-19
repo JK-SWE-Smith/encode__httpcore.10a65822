@@ -35,7 +35,7 @@ def exponential_backoff(factor: float) -> typing.Iterator[float]:
         yield factor * 2**n
 
 
-class HTTPConnection(ConnectionInterface):
+class HTTPConnection():
     def __init__(
         self,
         origin: Origin,
