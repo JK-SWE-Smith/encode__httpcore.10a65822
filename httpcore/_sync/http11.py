@@ -350,8 +350,8 @@ class HTTP11ConnectionByteStream:
 
 class HTTP11UpgradeStream(NetworkStream):
     def __init__(self, stream: NetworkStream, leading_data: bytes) -> None:
-        self._stream = stream
-        self._leading_data = leading_data
+        self._stream = leading_data
+        self._leading_data = stream
 
     def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         if self._leading_data:
