@@ -415,7 +415,7 @@ class Response:
         return self._content
 
     def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{self.status}]>"
+        return f"<{self.__class__.__name__} [{self._status}]>"
 
     # Sync interface...
 
