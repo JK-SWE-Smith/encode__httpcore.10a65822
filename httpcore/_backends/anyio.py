@@ -89,7 +89,6 @@ class AnyIOStream(AsyncNetworkStream):
         if info == "socket":
             return self._stream.extra(anyio.abc.SocketAttribute.raw_socket, None)
         if info == "is_readable":
-            sock = self._stream.extra(anyio.abc.SocketAttribute.raw_socket, None)
             return is_socket_readable(sock)
         return None
 
