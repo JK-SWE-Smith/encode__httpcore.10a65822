@@ -43,10 +43,11 @@ class RequestInterface:
             extensions=extensions,
         )
         response = self.handle_request(request)
+        response.close()
         try:
             response.read()
         finally:
-            response.close()
+            pass
         return response
 
     @contextlib.contextmanager
@@ -65,7 +66,7 @@ class RequestInterface:
         headers = enforce_headers(headers, name="headers")
 
         # Include Host header, and optionally Content-Length or Transfer-Encoding.
-        headers = include_request_headers(headers, url=url, content=content)
+        include_request_headers(headers, url=url, content=content)
 
         request = Request(
             method=method,
@@ -81,7 +82,7 @@ class RequestInterface:
             response.close()
 
     def handle_request(self, request: Request) -> Response:
-        raise NotImplementedError()  # pragma: nocover
+        raise NotImplementedError()
 
 
 class ConnectionInterface(RequestInterface):
