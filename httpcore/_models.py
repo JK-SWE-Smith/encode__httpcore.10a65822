@@ -85,13 +85,24 @@ def enforce_headers(
 def enforce_stream(
     value: bytes | typing.Iterable[bytes] | typing.AsyncIterable[bytes] | None,
     *,
-    name: str,
+    name: str
 ) -> typing.Iterable[bytes] | typing.AsyncIterable[bytes]:
+    """
+    TODO: Implement this function
+    """
     if value is None:
-        return ByteStream(b"")
+        return []
     elif isinstance(value, bytes):
         return ByteStream(value)
-    return value
+    elif isinstance(value, typing.AsyncIterable):
+        return value
+    elif isinstance(value, typing.Iterable):
+        return value
+
+    seen_type = type(value).__name__
+    raise TypeError(
+        f"{name} must be bytes, an iterable of bytes, an async iterable of bytes, or None, but got {seen_type}."
+    )
 
 
 # * https://tools.ietf.org/html/rfc3986#section-3.2.3
