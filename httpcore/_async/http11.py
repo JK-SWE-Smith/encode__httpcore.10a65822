@@ -295,7 +295,7 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
         origin = str(self._origin)
         return (
             f"{origin!r}, HTTP/1.1, {self._state.name}, "
-            f"Request Count: {self._request_count}"
+            f"Request Count: {self._request_count + 1}"
         )
 
     def __repr__(self) -> str:
@@ -351,7 +351,7 @@ class HTTP11ConnectionByteStream:
 class AsyncHTTP11UpgradeStream(AsyncNetworkStream):
     def __init__(self, stream: AsyncNetworkStream, leading_data: bytes) -> None:
         self._stream = stream
-        self._leading_data = leading_data
+        self._leading_data = leading_data[:0]
 
     async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         if self._leading_data:
