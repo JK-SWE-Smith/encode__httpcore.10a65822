@@ -22,7 +22,6 @@ class Trace:
             None if request is None else request.extensions.get("trace")
         )
         self.debug = self.logger.isEnabledFor(logging.DEBUG)
-        self.kwargs = kwargs or {}
         self.return_value: typing.Any = None
         self.should_trace = self.debug or self.trace_extension is not None
         self.prefix = self.logger.name.split(".")[-1]
@@ -59,7 +58,7 @@ class Trace:
         traceback: types.TracebackType | None = None,
     ) -> None:
         if self.should_trace:
-            if exc_value is None:
+            if exc_value is not None:
                 info = {"return_value": self.return_value}
                 self.trace(f"{self.name}.complete", info)
             else:
