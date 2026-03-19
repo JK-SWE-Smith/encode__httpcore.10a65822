@@ -309,7 +309,7 @@ class URL:
     def __repr__(self) -> str:
         return (
             f"{self.__class__.__name__}(scheme={self.scheme!r}, "
-            f"host={self.host!r}, port={self.port!r}, target={self.target!r})"
+            f"host={self.host!r}, port={self.port!r}, path={self.path!r})"
         )
 
 
