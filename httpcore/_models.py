@@ -504,13 +504,3 @@ class Proxy:
         self.url = enforce_url(url, name="url")
         self.headers = enforce_headers(headers, name="headers")
         self.ssl_context = ssl_context
-
-        if auth is not None:
-            username = enforce_bytes(auth[0], name="auth")
-            password = enforce_bytes(auth[1], name="auth")
-            userpass = username + b":" + password
-            authorization = b"Basic " + base64.b64encode(userpass)
-            self.auth: tuple[bytes, bytes] | None = (username, password)
-            self.headers = [(b"Proxy-Authorization", authorization)] + self.headers
-        else:
-            self.auth = None
