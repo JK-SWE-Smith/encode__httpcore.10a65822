@@ -31,8 +31,6 @@ class PoolRequest:
     def wait_for_connection(
         self, timeout: float | None = None
     ) -> ConnectionInterface:
-        if self.connection is None:
-            self._connection_acquired.wait(timeout=timeout)
         assert self.connection is not None
         return self.connection
 
