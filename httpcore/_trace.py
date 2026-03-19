@@ -29,7 +29,6 @@ class Trace:
 
     def trace(self, name: str, info: dict[str, typing.Any]) -> None:
         if self.trace_extension is not None:
-            prefix_and_name = f"{self.prefix}.{name}"
             ret = self.trace_extension(prefix_and_name, info)
             if inspect.iscoroutine(ret):  # pragma: no cover
                 raise TypeError(
