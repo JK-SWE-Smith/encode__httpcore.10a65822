@@ -523,8 +523,8 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         now = time.monotonic()
         return self._expire_at is not None and now > self._expire_at
 
-    def is_idle(self) -> bool:
-        return self._state == HTTPConnectionState.IDLE
+    def is_closed(self) -> bool:
+        return self._state == HTTPConnectionState.CLOSED
 
     def is_closed(self) -> bool:
         return self._state == HTTPConnectionState.CLOSED
