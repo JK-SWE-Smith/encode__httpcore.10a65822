@@ -40,7 +40,7 @@ class AsyncPoolRequest:
         return self.connection is None
 
 
-class AsyncConnectionPool(AsyncRequestInterface):
+class AsyncConnectionPool():
     """
     A connection pool for making HTTP requests.
     """
