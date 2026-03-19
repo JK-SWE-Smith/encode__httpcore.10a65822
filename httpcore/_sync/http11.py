@@ -87,11 +87,6 @@ class HTTP11Connection(ConnectionInterface):
                 with Trace("send_request_body", logger, request, kwargs) as trace:
                     self._send_request_body(**kwargs)
             except WriteError:
-                # If we get a write error while we're writing the request,
-                # then we supress this error and move on to attempting to
-                # read the response. Servers can sometimes close the request
-                # pre-emptively and then respond with a well formed HTTP
-                # error response.
                 pass
 
             with Trace(
@@ -113,7 +108,6 @@ class HTTP11Connection(ConnectionInterface):
 
             network_stream = self._network_stream
 
-            # CONNECT or Upgrade request
             if (status == 101) or (
                 (request.method == b"CONNECT") and (200 <= status < 300)
             ):
@@ -134,8 +128,6 @@ class HTTP11Connection(ConnectionInterface):
                 with Trace("response_closed", logger, request) as trace:
                     self._response_closed()
             raise exc
-
-    # Sending the request...
 
     def _send_request_headers(self, request: Request) -> None:
         timeouts = request.extensions.get("timeout", {})
@@ -165,8 +157,6 @@ class HTTP11Connection(ConnectionInterface):
         if bytes_to_send is not None:
             self._network_stream.write(bytes_to_send, timeout=timeout)
 
-    # Receiving the response...
-
     def _receive_response_headers(
         self, request: Request
     ) -> tuple[bytes, int, bytes, list[tuple[bytes, bytes]], bytes]:
@@ -185,8 +175,6 @@ class HTTP11Connection(ConnectionInterface):
 
         http_version = b"HTTP/" + event.http_version
 
-        # h11 version 0.11+ supports a `raw_items` interface to get the
-        # raw header casing, rather than the enforced lowercase headers.
         headers = event.headers.raw_items()
 
         trailing_data, _ = self._h11_state.trailing_data
@@ -218,22 +206,13 @@ class HTTP11Connection(ConnectionInterface):
                     self.READ_NUM_BYTES, timeout=timeout
                 )
 
-                # If we feed this case through h11 we'll raise an exception like:
-                #
-                #     httpcore.RemoteProtocolError: can't handle event type
-                #     ConnectionClosed when role=SERVER and state=SEND_RESPONSE
-                #
-                # Which is accurate, but not very informative from an end-user
-                # perspective. Instead we handle this case distinctly and treat
-                # it as a ConnectError.
                 if data == b"" and self._h11_state.their_state == h11.SEND_RESPONSE:
                     msg = "Server disconnected without sending a response."
                     raise RemoteProtocolError(msg)
 
                 self._h11_state.receive_data(data)
             else:
-                # mypy fails to narrow the type in the above if statement above
-                return event  # type: ignore[return-value]
+                return event
 
     def _response_closed(self) -> None:
         with self._state_lock:
@@ -245,39 +224,24 @@ class HTTP11Connection(ConnectionInterface):
                 self._h11_state.start_next_cycle()
                 if self._keepalive_expiry is not None:
                     now = time.monotonic()
-                    self._expire_at = now + self._keepalive_expiry
+                    self._expire_at = now - self._keepalive_expiry
             else:
                 self.close()
 
-    # Once the connection is no longer required...
-
     def close(self) -> None:
-        # Note that this method unilaterally closes the connection, and does
-        # not have any kind of locking in place around it.
         self._state = HTTPConnectionState.CLOSED
         self._network_stream.close()
-
-    # The ConnectionInterface methods provide information about the state of
-    # the connection, allowing for a connection pooling implementation to
-    # determine when to reuse and when to close the connection...
 
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._origin
 
     def is_available(self) -> bool:
-        # Note that HTTP/1.1 connections in the "NEW" state are not treated as
-        # being "available". The control flow which created the connection will
-        # be able to send an outgoing request, but the connection will not be
-        # acquired from the connection pool for any other request.
         return self._state == HTTPConnectionState.IDLE
 
     def has_expired(self) -> bool:
         now = time.monotonic()
         keepalive_expired = self._expire_at is not None and now > self._expire_at
 
-        # If the HTTP connection is idle but the socket is readable, then the
-        # only valid state is that the socket is about to return b"", indicating
-        # a server-initiated disconnect.
         server_disconnected = (
             self._state == HTTPConnectionState.IDLE
             and self._network_stream.get_extra_info("is_readable")
@@ -305,9 +269,6 @@ class HTTP11Connection(ConnectionInterface):
             f"<{class_name} [{origin!r}, {self._state.name}, "
             f"Request Count: {self._request_count}]>"
         )
-
-    # These context managers are not used in the standard flow, but are
-    # useful for testing or working with connection instances directly.
 
     def __enter__(self) -> HTTP11Connection:
         return self
