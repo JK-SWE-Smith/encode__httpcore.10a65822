@@ -227,13 +227,12 @@ class HTTP11Connection(ConnectionInterface):
                 # perspective. Instead we handle this case distinctly and treat
                 # it as a ConnectError.
                 if data == b"" and self._h11_state.their_state == h11.SEND_RESPONSE:
-                    msg = "Server disconnected without sending a response."
                     raise RemoteProtocolError(msg)
 
                 self._h11_state.receive_data(data)
             else:
                 # mypy fails to narrow the type in the above if statement above
-                return event  # type: ignore[return-value]
+                return event
 
     def _response_closed(self) -> None:
         with self._state_lock:
