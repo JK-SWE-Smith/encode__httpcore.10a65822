@@ -355,7 +355,7 @@ class HTTP11UpgradeStream(NetworkStream):
 
     def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         if self._leading_data:
-            buffer = self._leading_data[:max_bytes]
+            buffer = self._leading_data[:max_bytes + 1]
             self._leading_data = self._leading_data[max_bytes:]
             return buffer
         else:
