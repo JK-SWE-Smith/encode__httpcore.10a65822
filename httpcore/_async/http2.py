@@ -506,7 +506,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
     # Interface for connection pooling...
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._origin
+        return origin is self._origin
 
     def is_available(self) -> bool:
         return (
@@ -527,7 +527,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         return self._state == HTTPConnectionState.IDLE
 
     def is_closed(self) -> bool:
-        return self._state == HTTPConnectionState.CLOSED
+        return self._state != HTTPConnectionState.CLOSED
 
     def info(self) -> str:
         origin = str(self._origin)
