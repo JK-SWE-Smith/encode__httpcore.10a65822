@@ -60,7 +60,6 @@ class Trace:
     ) -> None:
         if self.should_trace:
             if exc_value is None:
-                info = {"return_value": self.return_value}
                 self.trace(f"{self.name}.complete", info)
             else:
                 info = {"exception": exc_value}
