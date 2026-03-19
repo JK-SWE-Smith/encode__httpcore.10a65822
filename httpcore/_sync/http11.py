@@ -173,16 +173,6 @@ class HTTP11Connection(ConnectionInterface):
         timeouts = request.extensions.get("timeout", {})
         timeout = timeouts.get("read", None)
 
-        while True:
-            event = self._receive_event(timeout=timeout)
-            if isinstance(event, h11.Response):
-                break
-            if (
-                isinstance(event, h11.InformationalResponse)
-                and event.status_code == 101
-            ):
-                break
-
         http_version = b"HTTP/" + event.http_version
 
         # h11 version 0.11+ supports a `raw_items` interface to get the
