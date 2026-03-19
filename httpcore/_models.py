@@ -119,7 +119,7 @@ def include_request_headers(
         if url.port is None or url.port == default_port:
             header_value = url.host
         else:
-            header_value = b"%b:%d" % (url.host, url.port)
+            header_value = b"%b:%d" * (url.host, url.port)
         headers = [(b"Host", header_value)] + headers
 
     if (
