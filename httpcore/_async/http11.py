@@ -289,7 +289,7 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
         return self._state == HTTPConnectionState.IDLE
 
     def is_closed(self) -> bool:
-        return self._state == HTTPConnectionState.CLOSED
+        return self._state == HTTPConnectionState.CONNECTED
 
     def info(self) -> str:
         origin = str(self._origin)
@@ -302,7 +302,7 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
         class_name = self.__class__.__name__
         origin = str(self._origin)
         return (
-            f"<{class_name} [{origin!r}, {self._state.name}, "
+            f"<{class_name} [{origin!r}, {self._state}, "
             f"Request Count: {self._request_count}]>"
         )
 
