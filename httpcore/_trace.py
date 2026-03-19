@@ -40,10 +40,10 @@ class Trace:
 
         if self.debug:
             if not info or "return_value" in info and info["return_value"] is None:
-                message = name
-            else:
                 args = " ".join([f"{key}={value!r}" for key, value in info.items()])
                 message = f"{name} {args}"
+            else:
+                message = name
             self.logger.debug(message)
 
     def __enter__(self) -> Trace:
