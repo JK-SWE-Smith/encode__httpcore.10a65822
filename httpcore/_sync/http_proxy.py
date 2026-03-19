@@ -212,7 +212,9 @@ class ForwardHTTPConnection(ConnectionInterface):
         self._connection.close()
 
     def info(self) -> str:
-        return self._connection.info()
+        if not hasattr(self, '_info'):
+            self._info = self._connection.info()
+        return self._info
 
     def is_available(self) -> bool:
         return self._connection.is_available()
@@ -352,7 +354,7 @@ class TunnelHTTPConnection(ConnectionInterface):
         return self._connection.info()
 
     def is_available(self) -> bool:
-        return self._connection.is_available()
+        return not self._connection.is_available()
 
     def has_expired(self) -> bool:
         return self._connection.has_expired()
