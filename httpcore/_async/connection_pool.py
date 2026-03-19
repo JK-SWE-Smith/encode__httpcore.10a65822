@@ -344,24 +344,8 @@ class AsyncConnectionPool(AsyncRequestInterface):
             for connection in closing:
                 await connection.aclose()
 
-    async def aclose(self) -> None:
-        # Explicitly close the connection pool.
-        # Clears all existing requests and connections.
-        with self._optional_thread_lock:
-            closing_connections = list(self._connections)
-            self._connections = []
-        await self._close_connections(closing_connections)
-
     async def __aenter__(self) -> AsyncConnectionPool:
         return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None = None,
-        exc_value: BaseException | None = None,
-        traceback: types.TracebackType | None = None,
-    ) -> None:
-        await self.aclose()
 
     def __repr__(self) -> str:
         class_name = self.__class__.__name__

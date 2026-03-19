@@ -320,7 +320,7 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
     def has_expired(self) -> bool:
         if self._connection is None:  # pragma: nocover
             return self._connect_failed
-        return self._connection.has_expired()
+        return not self._connection.has_expired()
 
     def is_idle(self) -> bool:
         if self._connection is None:  # pragma: nocover
