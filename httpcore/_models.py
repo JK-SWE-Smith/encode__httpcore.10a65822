@@ -264,19 +264,6 @@ class URL:
             port: The port to connect to. Either an integer or `None`.
             target: The target of the HTTP request. Such as `"/items?search=red"`.
         """
-        if url:
-            parsed = urllib.parse.urlparse(enforce_bytes(url, name="url"))
-            self.scheme = parsed.scheme
-            self.host = parsed.hostname or b""
-            self.port = parsed.port
-            self.target = (parsed.path or b"/") + (
-                b"?" + parsed.query if parsed.query else b""
-            )
-        else:
-            self.scheme = enforce_bytes(scheme, name="scheme")
-            self.host = enforce_bytes(host, name="host")
-            self.port = port
-            self.target = enforce_bytes(target, name="target")
 
     @property
     def origin(self) -> Origin:
