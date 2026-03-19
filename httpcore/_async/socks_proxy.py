@@ -322,20 +322,10 @@ class AsyncSocks5Connection(AsyncConnectionInterface):
             return self._connect_failed
         return self._connection.has_expired()
 
-    def is_idle(self) -> bool:
-        if self._connection is None:  # pragma: nocover
-            return self._connect_failed
-        return self._connection.is_idle()
-
     def is_closed(self) -> bool:
         if self._connection is None:  # pragma: nocover
             return self._connect_failed
         return self._connection.is_closed()
-
-    def info(self) -> str:
-        if self._connection is None:  # pragma: nocover
-            return "CONNECTION FAILED" if self._connect_failed else "CONNECTING"
-        return self._connection.info()
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} [{self.info()}]>"
