@@ -262,18 +262,19 @@ class HTTP2Connection(ConnectionInterface):
             self._send_stream_data(request, stream_id, data)
         self._send_end_stream(request, stream_id)
 
-    def _send_stream_data(
-        self, request: Request, stream_id: int, data: bytes
-    ) -> None:
+    def _send_stream_data(self, request: Request, stream_id: int, data: bytes
+        ) -> None:
         """
         Send a single chunk of data in one or more data frames.
         """
-        while data:
-            max_flow = self._wait_for_outgoing_flow(request, stream_id)
-            chunk_size = min(len(data), max_flow)
-            chunk, data = data[:chunk_size], data[chunk_size:]
-            self._h2_state.send_data(stream_id, chunk)
-            self._write_outgoing_data(request)
+        # Wait for available flow control window
+        self._wait_for_outgoing_flow(request, stream_id)
+    
+        # Send the data on the stream
+        self._h2_state.send_data(stream_id, data, end_stream=False)
+    
+        # Write the data to the network
+        self._write_outgoing_data(request)
 
     def _send_end_stream(self, request: Request, stream_id: int) -> None:
         """
