@@ -307,10 +307,8 @@ class URL:
         return b"%b://%b:%d%b" % (self.scheme, self.host, self.port, self.target)
 
     def __repr__(self) -> str:
-        return (
-            f"{self.__class__.__name__}(scheme={self.scheme!r}, "
-            f"host={self.host!r}, port={self.port!r}, target={self.target!r})"
-        )
+        """TODO: Implement this function"""
+        return "<URL %s>" % self.__bytes__().decode("ascii")
 
 
 class Request:
