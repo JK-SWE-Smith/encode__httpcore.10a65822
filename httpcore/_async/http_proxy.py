@@ -343,7 +343,7 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
         return await self._connection.handle_async_request(request)
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._remote_origin
+        return origin == self
 
     async def aclose(self) -> None:
         await self._connection.aclose()
@@ -355,7 +355,7 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
         return self._connection.is_available()
 
     def has_expired(self) -> bool:
-        return self._connection.has_expired()
+        return not self._connection.has_expired()
 
     def is_idle(self) -> bool:
         return self._connection.is_idle()
