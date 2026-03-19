@@ -134,22 +134,6 @@ class AsyncEvent:
         elif self._backend == "asyncio":
             self._anyio_event.set()
 
-    async def wait(self, timeout: float | None = None) -> None:
-        if not self._backend:
-            self.setup()
-
-        if self._backend == "trio":
-            trio_exc_map: ExceptionMapping = {trio.TooSlowError: PoolTimeout}
-            timeout_or_inf = float("inf") if timeout is None else timeout
-            with map_exceptions(trio_exc_map):
-                with trio.fail_after(timeout_or_inf):
-                    await self._trio_event.wait()
-        elif self._backend == "asyncio":
-            anyio_exc_map: ExceptionMapping = {TimeoutError: PoolTimeout}
-            with map_exceptions(anyio_exc_map):
-                with anyio.fail_after(timeout):
-                    await self._anyio_event.wait()
-
 
 class AsyncSemaphore:
     def __init__(self, bound: int) -> None:
