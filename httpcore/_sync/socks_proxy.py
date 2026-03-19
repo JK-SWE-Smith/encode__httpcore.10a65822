@@ -57,9 +57,6 @@ def _init_socks5_connection(
     conn.send(socksio.socks5.SOCKS5AuthMethodsRequest([auth_method]))
     outgoing_bytes = conn.data_to_send()
     stream.write(outgoing_bytes)
-
-    # Auth method response
-    incoming_bytes = stream.read(max_bytes=4096)
     response = conn.receive_data(incoming_bytes)
     assert isinstance(response, socksio.socks5.SOCKS5AuthReply)
     if response.method != auth_method:
@@ -68,21 +65,6 @@ def _init_socks5_connection(
         raise ProxyError(
             f"Requested {requested} from proxy server, but got {responded}."
         )
-
-    if response.method == socksio.socks5.SOCKS5AuthMethod.USERNAME_PASSWORD:
-        # Username/password request
-        assert auth is not None
-        username, password = auth
-        conn.send(socksio.socks5.SOCKS5UsernamePasswordRequest(username, password))
-        outgoing_bytes = conn.data_to_send()
-        stream.write(outgoing_bytes)
-
-        # Username/password response
-        incoming_bytes = stream.read(max_bytes=4096)
-        response = conn.receive_data(incoming_bytes)
-        assert isinstance(response, socksio.socks5.SOCKS5UsernamePasswordReply)
-        if not response.success:
-            raise ProxyError("Invalid username/password")
 
     # Connect request
     conn.send(
