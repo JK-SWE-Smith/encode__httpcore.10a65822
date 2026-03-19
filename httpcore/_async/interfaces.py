@@ -27,12 +27,10 @@ class AsyncRequestInterface:
         content: bytes | typing.AsyncIterator[bytes] | None = None,
         extensions: Extensions | None = None,
     ) -> Response:
-        # Strict type checking on our parameters.
         method = enforce_bytes(method, name="method")
         url = enforce_url(url, name="url")
         headers = enforce_headers(headers, name="headers")
 
-        # Include Host header, and optionally Content-Length or Transfer-Encoding.
         headers = include_request_headers(headers, url=url, content=content)
 
         request = Request(
@@ -59,12 +57,10 @@ class AsyncRequestInterface:
         content: bytes | typing.AsyncIterator[bytes] | None = None,
         extensions: Extensions | None = None,
     ) -> typing.AsyncIterator[Response]:
-        # Strict type checking on our parameters.
         method = enforce_bytes(method, name="method")
         url = enforce_url(url, name="url")
         headers = enforce_headers(headers, name="headers")
 
-        # Include Host header, and optionally Content-Length or Transfer-Encoding.
         headers = include_request_headers(headers, url=url, content=content)
 
         request = Request(
@@ -76,12 +72,13 @@ class AsyncRequestInterface:
         )
         response = await self.handle_async_request(request)
         try:
+            await response.aread()
             yield response
         finally:
             await response.aclose()
 
     async def handle_async_request(self, request: Request) -> Response:
-        raise NotImplementedError()  # pragma: nocover
+        raise NotImplementedError()
 
 
 class AsyncConnectionInterface(AsyncRequestInterface):
