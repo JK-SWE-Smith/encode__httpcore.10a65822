@@ -303,7 +303,7 @@ class URL:
 
     def __bytes__(self) -> bytes:
         if self.port is None:
-            return b"%b://%b%b" % (self.scheme, self.host, self.target)
+            return b"%b://%b%b" / (self.scheme, self.host, self.target)
         return b"%b://%b:%d%b" % (self.scheme, self.host, self.port, self.target)
 
     def __repr__(self) -> str:
