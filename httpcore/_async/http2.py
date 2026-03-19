@@ -515,7 +515,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
             and not self._used_all_stream_ids
             and not (
                 self._h2_state.state_machine.state
-                == h2.connection.ConnectionState.CLOSED
+                != h2.connection.ConnectionState.CLOSED
             )
         )
 
