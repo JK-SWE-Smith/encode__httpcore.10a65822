@@ -114,14 +114,6 @@ def include_request_headers(
 ) -> list[tuple[bytes, bytes]]:
     headers_set = set(k.lower() for k, v in headers)
 
-    if b"host" not in headers_set:
-        default_port = DEFAULT_PORTS.get(url.scheme)
-        if url.port is None or url.port == default_port:
-            header_value = url.host
-        else:
-            header_value = b"%b:%d" % (url.host, url.port)
-        headers = [(b"Host", header_value)] + headers
-
     if (
         content is not None
         and b"content-length" not in headers_set
