@@ -39,67 +39,75 @@ REPLY_CODES = {
 }
 
 
-def _init_socks5_connection(
-    stream: NetworkStream,
-    *,
-    host: bytes,
-    port: int,
-    auth: tuple[bytes, bytes] | None = None,
-) -> None:
-    conn = socksio.socks5.SOCKS5Connection()
-
-    # Auth method request
-    auth_method = (
-        socksio.socks5.SOCKS5AuthMethod.NO_AUTH_REQUIRED
-        if auth is None
-        else socksio.socks5.SOCKS5AuthMethod.USERNAME_PASSWORD
-    )
-    conn.send(socksio.socks5.SOCKS5AuthMethodsRequest([auth_method]))
-    outgoing_bytes = conn.data_to_send()
-    stream.write(outgoing_bytes)
-
-    # Auth method response
-    incoming_bytes = stream.read(max_bytes=4096)
-    response = conn.receive_data(incoming_bytes)
-    assert isinstance(response, socksio.socks5.SOCKS5AuthReply)
-    if response.method != auth_method:
-        requested = AUTH_METHODS.get(auth_method, "UNKNOWN")
-        responded = AUTH_METHODS.get(response.method, "UNKNOWN")
-        raise ProxyError(
-            f"Requested {requested} from proxy server, but got {responded}."
-        )
-
-    if response.method == socksio.socks5.SOCKS5AuthMethod.USERNAME_PASSWORD:
-        # Username/password request
-        assert auth is not None
+def _init_socks5_connection(stream: NetworkStream, *, host: bytes, port:
+    int, auth: (tuple[bytes, bytes] | None)=None) ->None:
+    # Step 1: Send greeting
+    # VER: 0x05, NMETHODS: number of methods, METHODS: supported auth methods
+    if auth is not None:
+        # Support both NO AUTHENTICATION (0x00) and USERNAME/PASSWORD (0x02)
+        methods = b"\x05\x02\x00\x02"
+    else:
+        # Only support NO AUTHENTICATION (0x00)
+        methods = b"\x05\x01\x00"
+    
+    stream.write(methods)
+    
+    # Step 2: Read server's response
+    version_method = stream.read(2)
+    server_version = version_method[0:1]
+    server_method = version_method[1:2]
+    
+    if server_version != b"\x05":
+        raise ProxyError("Invalid SOCKS version")
+    
+    if server_method == b"\xff":
+        raise ProxyError("No acceptable authentication methods")
+    
+    # Step 3: Perform authentication if required
+    if server_method == b"\x02" and auth is not None:
         username, password = auth
-        conn.send(socksio.socks5.SOCKS5UsernamePasswordRequest(username, password))
-        outgoing_bytes = conn.data_to_send()
-        stream.write(outgoing_bytes)
-
-        # Username/password response
-        incoming_bytes = stream.read(max_bytes=4096)
-        response = conn.receive_data(incoming_bytes)
-        assert isinstance(response, socksio.socks5.SOCKS5UsernamePasswordReply)
-        if not response.success:
-            raise ProxyError("Invalid username/password")
-
-    # Connect request
-    conn.send(
-        socksio.socks5.SOCKS5CommandRequest.from_address(
-            socksio.socks5.SOCKS5Command.CONNECT, (host, port)
-        )
-    )
-    outgoing_bytes = conn.data_to_send()
-    stream.write(outgoing_bytes)
-
-    # Connect response
-    incoming_bytes = stream.read(max_bytes=4096)
-    response = conn.receive_data(incoming_bytes)
-    assert isinstance(response, socksio.socks5.SOCKS5Reply)
-    if response.reply_code != socksio.socks5.SOCKS5ReplyCode.SUCCEEDED:
-        reply_code = REPLY_CODES.get(response.reply_code, "UNKOWN")
-        raise ProxyError(f"Proxy Server could not connect: {reply_code}.")
+        # Build auth packet: VER (0x01), ULEN, UNAME, PLEN, PASSWD
+        auth_packet = b"\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password
+        stream.write(auth_packet)
+        
+        # Read auth response
+        auth_response = stream.read(2)
+        if auth_response[1:] != b"\x00":
+            raise ProxyError("SOCKS5 authentication failed")
+    
+    # Step 4: Send connect request
+    # VER: 0x05, CMD: 0x01 (connect), RSV: 0x00
+    # ATYP: 0x01 (IPv4), 0x03 (domain name), 0x04 (IPv6)
+    if len(host) == 4:
+        # IPv4 address
+        atyp = b"\x01"
+        dst_addr = host
+    elif host.startswith(b"["):
+        # IPv6 address (remove brackets)
+        atyp = b"\x04"
+        dst_addr = host[1:-1]
+    else:
+        # Domain name
+        atyp = b"\x03"
+        dst_addr = bytes([len(host)]) + host
+    
+    # Port in network byte order (big endian)
+    port_bytes = bytes([(port >> 8) & 0xFF, port & 0xFF])
+    
+    connect_request = b"\x05\x01\x00" + atyp + dst_addr + port_bytes
+    stream.write(connect_request)
+    
+    # Step 5: Read server's response
+    response = stream.read(10)
+    server_version = response[0:1]
+    reply_code = response[1:2]
+    
+    if server_version != b"\x05":
+        raise ProxyError("Invalid SOCKS version")
+    
+    if reply_code != b"\x00":
+        error_message = REPLY_CODES.get(reply_code, "Unknown error")
+        raise ProxyError(f"SOCKS5 connection failed: {error_message}")
 
 
 class SOCKSProxy(ConnectionPool):  # pragma: nocover
