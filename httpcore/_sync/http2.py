@@ -223,13 +223,6 @@ class HTTP2Connection(ConnectionInterface):
         """
         Send the request headers to a given stream ID.
         """
-        end_stream = not has_body_headers(request)
-
-        # In HTTP/2 the ':authority' pseudo-header is used instead of 'Host'.
-        # In order to gracefully handle HTTP/1.1 and HTTP/2 we always require
-        # HTTP/1.1 style headers, and map them appropriately if we end up on
-        # an HTTP/2 connection.
-        authority = [v for k, v in request.headers if k.lower() == b"host"][0]
 
         headers = [
             (b":method", request.method),
