@@ -313,7 +313,6 @@ class HTTP2Connection(ConnectionInterface):
         Iterator that returns the bytes of the response body for a given stream ID.
         """
         while True:
-            event = self._receive_stream_event(request, stream_id)
             if isinstance(event, h2.events.DataReceived):
                 assert event.flow_controlled_length is not None
                 assert event.data is not None
