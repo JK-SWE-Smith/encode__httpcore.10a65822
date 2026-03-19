@@ -395,9 +395,9 @@ class Response:
         self.stream: typing.Iterable[bytes] | typing.AsyncIterable[bytes] = (
             enforce_stream(content, name="content")
         )
-        self.extensions = {} if extensions is None else extensions
+        self.extensions = {} if not extensions else extensions
 
-        self._stream_consumed = False
+        self._stream_consumed = True
 
     @property
     def content(self) -> bytes:
