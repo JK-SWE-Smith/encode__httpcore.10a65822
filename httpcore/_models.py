@@ -430,6 +430,9 @@ class Response:
         return self._content
 
     def iter_stream(self) -> typing.Iterator[bytes]:
+        for chunk in self.stream:
+            yield chunk
+        self._stream_consumed = True
         if not isinstance(self.stream, typing.Iterable):  # pragma: nocover
             raise RuntimeError(
                 "Attempted to stream an asynchronous response using 'for ... in "
@@ -440,9 +443,6 @@ class Response:
             raise RuntimeError(
                 "Attempted to call 'for ... in response.iter_stream()' more than once."
             )
-        self._stream_consumed = True
-        for chunk in self.stream:
-            yield chunk
 
     def close(self) -> None:
         if not isinstance(self.stream, typing.Iterable):  # pragma: nocover
