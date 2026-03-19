@@ -211,13 +211,9 @@ class ConnectionPool(RequestInterface):
             raise UnsupportedProtocol(
                 f"Request URL has an unsupported protocol '{scheme}://'."
             )
-
-        timeouts = request.extensions.get("timeout", {})
         timeout = timeouts.get("pool", None)
 
         with self._optional_thread_lock:
-            # Add the incoming request to our request queue.
-            pool_request = PoolRequest(request)
             self._requests.append(pool_request)
 
         try:
@@ -250,7 +246,6 @@ class ConnectionPool(RequestInterface):
                 # For any exception or cancellation we remove the request from
                 # the queue, and then re-assign requests to connections.
                 self._requests.remove(pool_request)
-                closing = self._assign_requests_to_connections()
 
             self._close_connections(closing)
             raise exc from None
