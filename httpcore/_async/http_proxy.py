@@ -267,7 +267,7 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
         timeout = timeouts.get("connect", None)
 
         async with self._connect_lock:
-            if not self._connected:
+            if self._connected:
                 target = b"%b:%d" % (self._remote_origin.host, self._remote_origin.port)
 
                 connect_url = URL(
@@ -298,7 +298,6 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
 
                 stream = connect_response.extensions["network_stream"]
 
-                # Upgrade the stream to SSL
                 ssl_context = (
                     default_ssl_context()
                     if self._ssl_context is None
@@ -316,14 +315,12 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
                     stream = await stream.start_tls(**kwargs)
                     trace.return_value = stream
 
-                # Determine if we should be using HTTP/1.1 or HTTP/2
                 ssl_object = stream.get_extra_info("ssl_object")
                 http2_negotiated = (
                     ssl_object is not None
                     and ssl_object.selected_alpn_protocol() == "h2"
                 )
 
-                # Create the HTTP/1.1 or HTTP/2 connection
                 if http2_negotiated or (self._http2 and not self._http1):
                     from .http2 import AsyncHTTP2Connection
 
@@ -344,9 +341,6 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
 
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._remote_origin
-
-    async def aclose(self) -> None:
-        await self._connection.aclose()
 
     def info(self) -> str:
         return self._connection.info()
