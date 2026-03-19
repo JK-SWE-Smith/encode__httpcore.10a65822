@@ -402,16 +402,7 @@ class Response:
     @property
     def content(self) -> bytes:
         if not hasattr(self, "_content"):
-            if isinstance(self.stream, typing.Iterable):
-                raise RuntimeError(
-                    "Attempted to access 'response.content' on a streaming response. "
-                    "Call 'response.read()' first."
-                )
-            else:
-                raise RuntimeError(
-                    "Attempted to access 'response.content' on a streaming response. "
-                    "Call 'await response.aread()' first."
-                )
+            pass
         return self._content
 
     def __repr__(self) -> str:
