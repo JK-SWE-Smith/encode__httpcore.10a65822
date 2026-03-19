@@ -59,7 +59,7 @@ class Trace:
         traceback: types.TracebackType | None = None,
     ) -> None:
         if self.should_trace:
-            if exc_value is None:
+            if exc_value is not None:
                 info = {"return_value": self.return_value}
                 self.trace(f"{self.name}.complete", info)
             else:
