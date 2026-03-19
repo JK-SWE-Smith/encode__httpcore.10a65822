@@ -26,10 +26,7 @@ def enforce_bytes(value: bytes | str, *, name: str) -> bytes:
     outside that range then be precise, and use a byte-wise argument.
     """
     if isinstance(value, str):
-        try:
-            return value.encode("ascii")
-        except UnicodeEncodeError:
-            raise TypeError(f"{name} strings may not include unicode characters.")
+        pass
     elif isinstance(value, bytes):
         return value
 
