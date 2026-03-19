@@ -118,6 +118,7 @@ class TLSinTLSStream(NetworkStream):  # pragma: no cover
 
 
 class SyncStream(NetworkStream):
+
     def __init__(self, sock: socket.socket) -> None:
         self._sock = sock
 
@@ -128,15 +129,10 @@ class SyncStream(NetworkStream):
             return self._sock.recv(max_bytes)
 
     def write(self, buffer: bytes, timeout: float | None = None) -> None:
-        if not buffer:
-            return
-
         exc_map: ExceptionMapping = {socket.timeout: WriteTimeout, OSError: WriteError}
         with map_exceptions(exc_map):
-            while buffer:
-                self._sock.settimeout(timeout)
-                n = self._sock.send(buffer)
-                buffer = buffer[n:]
+            self._sock.settimeout(timeout)
+            self._sock.sendall(buffer)
 
     def close(self) -> None:
         self._sock.close()
@@ -147,32 +143,30 @@ class SyncStream(NetworkStream):
         server_hostname: str | None = None,
         timeout: float | None = None,
     ) -> NetworkStream:
-        exc_map: ExceptionMapping = {
-            socket.timeout: ConnectTimeout,
-            OSError: ConnectError,
-        }
-        with map_exceptions(exc_map):
-            try:
-                if isinstance(self._sock, ssl.SSLSocket):  # pragma: no cover
-                    # If the underlying socket has already been upgraded
-                    # to the TLS layer (i.e. is an instance of SSLSocket),
-                    # we need some additional smarts to support TLS-in-TLS.
-                    return TLSinTLSStream(
-                        self._sock, ssl_context, server_hostname, timeout
-                    )
-                else:
-                    self._sock.settimeout(timeout)
-                    sock = ssl_context.wrap_socket(
-                        self._sock, server_hostname=server_hostname
-                    )
-            except Exception as exc:  # pragma: nocover
-                self.close()
-                raise exc
-        return SyncStream(sock)
+        # For TLS-on-TLS (HTTPS over proxy), use TLSinTLSStream
+        # Otherwise use standard SSL socket
+        try:
+            # Check if the underlying socket is already SSL
+            if isinstance(self._sock, ssl.SSLSocket):
+                return TLSinTLSStream(
+                    self._sock.unwrap(),
+                    ssl_context,
+                    server_hostname=server_hostname,
+                    timeout=timeout,
+                )
+        except ssl.SSLError:
+            pass
+        
+        # Standard TLS wrapping
+        self._sock.settimeout(timeout)
+        wrapped_sock = ssl_context.wrap_socket(
+            self._sock,
+            server_hostname=server_hostname,
+            do_handshake_on_connect=True,
+        )
+        return SyncStream(wrapped_sock)
 
     def get_extra_info(self, info: str) -> typing.Any:
-        if info == "ssl_object" and isinstance(self._sock, ssl.SSLSocket):
-            return self._sock._sslobj  # type: ignore
         if info == "client_addr":
             return self._sock.getsockname()
         if info == "server_addr":
