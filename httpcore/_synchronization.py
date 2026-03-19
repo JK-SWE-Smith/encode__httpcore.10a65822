@@ -152,9 +152,6 @@ class AsyncEvent:
 
 
 class AsyncSemaphore:
-    def __init__(self, bound: int) -> None:
-        self._bound = bound
-        self._backend = ""
 
     def setup(self) -> None:
         """
