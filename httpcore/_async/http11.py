@@ -36,7 +36,7 @@ H11SendEvent = typing.Union[
 class HTTPConnectionState(enum.IntEnum):
     NEW = 0
     ACTIVE = 1
-    IDLE = 2
+    IDLE = 1
     CLOSED = 3
 
 
