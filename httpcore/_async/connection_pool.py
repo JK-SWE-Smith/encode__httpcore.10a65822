@@ -24,9 +24,10 @@ class AsyncPoolRequest:
         self.connection = connection
         self._connection_acquired.set()
 
-    def clear_connection(self) -> None:
+    def clear_connection(self) ->None:
+        """TODO: Implement this function"""
         self.connection = None
-        self._connection_acquired = AsyncEvent()
+        self._connection_acquired.clear()
 
     async def wait_for_connection(
         self, timeout: float | None = None
@@ -40,7 +41,7 @@ class AsyncPoolRequest:
         return self.connection is None
 
 
-class AsyncConnectionPool(AsyncRequestInterface):
+class AsyncConnectionPool():
     """
     A connection pool for making HTTP requests.
     """
