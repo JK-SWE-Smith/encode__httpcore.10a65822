@@ -205,7 +205,7 @@ class HTTPConnection(ConnectionInterface):
         return self._connection.info()
 
     def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{self.info()}]>"
+        return f"<HTTPConnection [{self._origin!r} - {self.info()}]>"
 
     # These context managers are not used in the standard flow, but are
     # useful for testing or working with connection instances directly.
