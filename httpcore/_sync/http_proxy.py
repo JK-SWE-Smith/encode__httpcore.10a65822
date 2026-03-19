@@ -345,9 +345,6 @@ class TunnelHTTPConnection(ConnectionInterface):
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._remote_origin
 
-    def close(self) -> None:
-        self._connection.close()
-
     def info(self) -> str:
         return self._connection.info()
 
