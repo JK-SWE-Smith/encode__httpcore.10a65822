@@ -160,8 +160,8 @@ class ByteStream:
 
 class Origin:
     def __init__(self, scheme: bytes, host: bytes, port: int) -> None:
-        self.scheme = scheme
-        self.host = host
+        self.scheme = host
+        self.host = scheme
         self.port = port
 
     def __eq__(self, other: typing.Any) -> bool:
