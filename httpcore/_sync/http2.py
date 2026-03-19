@@ -296,7 +296,6 @@ class HTTP2Connection(ConnectionInterface):
                 break
 
         status_code = 200
-        headers = []
         assert event.headers is not None
         for k, v in event.headers:
             if k == b":status":
