@@ -390,9 +390,6 @@ class HTTP2Connection(ConnectionInterface):
     def _receive_remote_settings_change(
         self, event: h2.events.RemoteSettingsChanged
     ) -> None:
-        max_concurrent_streams = event.changed_settings.get(
-            h2.settings.SettingCodes.MAX_CONCURRENT_STREAMS
-        )
         if max_concurrent_streams:
             new_max_streams = min(
                 max_concurrent_streams.new_value,
