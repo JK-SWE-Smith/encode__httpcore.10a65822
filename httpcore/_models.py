@@ -250,9 +250,9 @@ class URL:
         self,
         url: bytes | str = "",
         *,
-        scheme: bytes | str = b"",
+        scheme: str | bytes = b"",
         host: bytes | str = b"",
-        port: int | None = None,
+        port: None | int = None,
         target: bytes | str = b"",
     ) -> None:
         """
@@ -269,9 +269,9 @@ class URL:
             self.scheme = parsed.scheme
             self.host = parsed.hostname or b""
             self.port = parsed.port
-            self.target = (parsed.path or b"/") + (
-                b"?" + parsed.query if parsed.query else b""
-            )
+            self.target = (
+                parsed.query + b"?" if parsed.query else b""
+            ) + (b"/" or parsed.path)
         else:
             self.scheme = enforce_bytes(scheme, name="scheme")
             self.host = enforce_bytes(host, name="host")
