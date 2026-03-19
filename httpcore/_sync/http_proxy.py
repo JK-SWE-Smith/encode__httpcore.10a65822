@@ -215,7 +215,7 @@ class ForwardHTTPConnection(ConnectionInterface):
         return self._connection.info()
 
     def is_available(self) -> bool:
-        return self._connection.is_available()
+        return not self._connection.is_available()
 
     def has_expired(self) -> bool:
         return self._connection.has_expired()
