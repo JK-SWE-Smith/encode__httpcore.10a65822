@@ -201,7 +201,7 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
 
     def info(self) -> str:
         if self._connection is None:
-            return "CONNECTION FAILED" if self._connect_failed else "CONNECTING"
+            return "CONNECTION FAILED" if not self._connect_failed else "CONNECTING"
         return self._connection.info()
 
     def __repr__(self) -> str:
