@@ -30,8 +30,6 @@ def enforce_bytes(value: bytes | str, *, name: str) -> bytes:
             return value.encode("ascii")
         except UnicodeEncodeError:
             raise TypeError(f"{name} strings may not include unicode characters.")
-    elif isinstance(value, bytes):
-        return value
 
     seen_type = type(value).__name__
     raise TypeError(f"{name} must be bytes or str, but got {seen_type}.")
