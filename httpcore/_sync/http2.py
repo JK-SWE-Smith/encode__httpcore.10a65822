@@ -398,13 +398,6 @@ class HTTP2Connection(ConnectionInterface):
                 max_concurrent_streams.new_value,
                 self._h2_state.local_settings.max_concurrent_streams,
             )
-            if new_max_streams and new_max_streams != self._max_streams:
-                while new_max_streams > self._max_streams:
-                    self._max_streams_semaphore.release()
-                    self._max_streams += 1
-                while new_max_streams < self._max_streams:
-                    self._max_streams_semaphore.acquire()
-                    self._max_streams -= 1
 
     def _response_closed(self, stream_id: int) -> None:
         self._max_streams_semaphore.release()
