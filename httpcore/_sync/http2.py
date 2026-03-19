@@ -83,108 +83,42 @@ class HTTP2Connection(ConnectionInterface):
         self._write_exception: Exception | None = None
 
     def handle_request(self, request: Request) -> Response:
-        if not self.can_handle_request(request.url.origin):
-            # This cannot occur in normal operation, since the connection pool
-            # will only send requests on connections that handle them.
-            # It's in place simply for resilience as a guard against incorrect
-            # usage, for anyone working directly with httpcore connections.
-            raise RuntimeError(
-                f"Attempted to send request to {request.url.origin} on connection "
-                f"to {self._origin}"
-            )
+        # Ensure connection is initialized
+        if not self._sent_connection_init:
+            self._send_connection_init(request)
+            self._sent_connection_init = True
 
-        with self._state_lock:
-            if self._state in (HTTPConnectionState.ACTIVE, HTTPConnectionState.IDLE):
-                self._request_count += 1
-                self._expire_at = None
-                self._state = HTTPConnectionState.ACTIVE
-            else:
-                raise ConnectionNotAvailable()
+        # Get a stream ID for this request
+        stream_id = self._h2_state.get_next_available_stream_id()
 
-        with self._init_lock:
-            if not self._sent_connection_init:
-                try:
-                    sci_kwargs = {"request": request}
-                    with Trace(
-                        "send_connection_init", logger, request, sci_kwargs
-                    ):
-                        self._send_connection_init(**sci_kwargs)
-                except BaseException as exc:
-                    with ShieldCancellation():
-                        self.close()
-                    raise exc
+        # Update state
+        self._request_count += 1
+        self._state = HTTPConnectionState.ACTIVE
 
-                self._sent_connection_init = True
+        # Initialize events list for this stream
+        self._events[stream_id] = []
 
-                # Initially start with just 1 until the remote server provides
-                # its max_concurrent_streams value
-                self._max_streams = 1
+        # Send request headers
+        self._send_request_headers(request, stream_id)
 
-                local_settings_max_streams = (
-                    self._h2_state.local_settings.max_concurrent_streams
-                )
-                self._max_streams_semaphore = Semaphore(local_settings_max_streams)
+        # Send request body
+        self._send_request_body(request, stream_id)
 
-                for _ in range(local_settings_max_streams - self._max_streams):
-                    self._max_streams_semaphore.acquire()
+        # Receive response
+        status_code, headers = self._receive_response(request, stream_id)
 
-        self._max_streams_semaphore.acquire()
+        # Create response with byte stream
+        stream = HTTP2ConnectionByteStream(self, request, stream_id)
 
-        try:
-            stream_id = self._h2_state.get_next_available_stream_id()
-            self._events[stream_id] = []
-        except h2.exceptions.NoAvailableStreamIDError:  # pragma: nocover
-            self._used_all_stream_ids = True
-            self._request_count -= 1
-            raise ConnectionNotAvailable()
+        # Construct and return the Response object
+        response = Response(
+            status=status_code,
+            headers=headers,
+            stream=stream,
+            request=request,
+        )
 
-        try:
-            kwargs = {"request": request, "stream_id": stream_id}
-            with Trace("send_request_headers", logger, request, kwargs):
-                self._send_request_headers(request=request, stream_id=stream_id)
-            with Trace("send_request_body", logger, request, kwargs):
-                self._send_request_body(request=request, stream_id=stream_id)
-            with Trace(
-                "receive_response_headers", logger, request, kwargs
-            ) as trace:
-                status, headers = self._receive_response(
-                    request=request, stream_id=stream_id
-                )
-                trace.return_value = (status, headers)
-
-            return Response(
-                status=status,
-                headers=headers,
-                content=HTTP2ConnectionByteStream(self, request, stream_id=stream_id),
-                extensions={
-                    "http_version": b"HTTP/2",
-                    "network_stream": self._network_stream,
-                    "stream_id": stream_id,
-                },
-            )
-        except BaseException as exc:  # noqa: PIE786
-            with ShieldCancellation():
-                kwargs = {"stream_id": stream_id}
-                with Trace("response_closed", logger, request, kwargs):
-                    self._response_closed(stream_id=stream_id)
-
-            if isinstance(exc, h2.exceptions.ProtocolError):
-                # One case where h2 can raise a protocol error is when a
-                # closed frame has been seen by the state machine.
-                #
-                # This happens when one stream is reading, and encounters
-                # a GOAWAY event. Other flows of control may then raise
-                # a protocol error at any point they interact with the 'h2_state'.
-                #
-                # In this case we'll have stored the event, and should raise
-                # it as a RemoteProtocolError.
-                if self._connection_terminated:  # pragma: nocover
-                    raise RemoteProtocolError(self._connection_terminated)
-                # If h2 raises a protocol error in some other state then we
-                # must somehow have made a protocol violation.
-                raise LocalProtocolError(exc)  # pragma: nocover
-
-            raise exc
+        return response
 
     def _send_connection_init(self, request: Request) -> None:
         """
