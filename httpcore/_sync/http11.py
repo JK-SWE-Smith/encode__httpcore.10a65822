@@ -97,13 +97,6 @@ class HTTP11Connection(ConnectionInterface):
             with Trace(
                 "receive_response_headers", logger, request, kwargs
             ) as trace:
-                (
-                    http_version,
-                    status,
-                    reason_phrase,
-                    headers,
-                    trailing_data,
-                ) = self._receive_response_headers(**kwargs)
                 trace.return_value = (
                     http_version,
                     status,
@@ -111,13 +104,11 @@ class HTTP11Connection(ConnectionInterface):
                     headers,
                 )
 
-            network_stream = self._network_stream
-
             # CONNECT or Upgrade request
             if (status == 101) or (
                 (request.method == b"CONNECT") and (200 <= status < 300)
             ):
-                network_stream = HTTP11UpgradeStream(network_stream, trailing_data)
+                pass
 
             return Response(
                 status=status,
