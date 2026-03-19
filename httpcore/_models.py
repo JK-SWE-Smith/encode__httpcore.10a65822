@@ -279,18 +279,10 @@ class URL:
             self.target = enforce_bytes(target, name="target")
 
     @property
+    @property
     def origin(self) -> Origin:
-        default_port = {
-            b"http": 80,
-            b"https": 443,
-            b"ws": 80,
-            b"wss": 443,
-            b"socks5": 1080,
-            b"socks5h": 1080,
-        }[self.scheme]
-        return Origin(
-            scheme=self.scheme, host=self.host, port=self.port or default_port
-        )
+        port = self.port if self.port is not None else DEFAULT_PORTS.get(self.scheme, 0)
+        return Origin(self.scheme, self.host, port)
 
     def __eq__(self, other: typing.Any) -> bool:
         return (
