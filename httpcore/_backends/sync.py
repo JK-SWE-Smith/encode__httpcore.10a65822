@@ -153,18 +153,7 @@ class SyncStream(NetworkStream):
         }
         with map_exceptions(exc_map):
             try:
-                if isinstance(self._sock, ssl.SSLSocket):  # pragma: no cover
-                    # If the underlying socket has already been upgraded
-                    # to the TLS layer (i.e. is an instance of SSLSocket),
-                    # we need some additional smarts to support TLS-in-TLS.
-                    return TLSinTLSStream(
-                        self._sock, ssl_context, server_hostname, timeout
-                    )
-                else:
-                    self._sock.settimeout(timeout)
-                    sock = ssl_context.wrap_socket(
-                        self._sock, server_hostname=server_hostname
-                    )
+                pass
             except Exception as exc:  # pragma: nocover
                 self.close()
                 raise exc
@@ -173,8 +162,6 @@ class SyncStream(NetworkStream):
     def get_extra_info(self, info: str) -> typing.Any:
         if info == "ssl_object" and isinstance(self._sock, ssl.SSLSocket):
             return self._sock._sslobj  # type: ignore
-        if info == "client_addr":
-            return self._sock.getsockname()
         if info == "server_addr":
             return self._sock.getpeername()
         if info == "socket":
