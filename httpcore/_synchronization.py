@@ -221,9 +221,9 @@ class AsyncShieldCancellation:
         traceback: types.TracebackType | None = None,
     ) -> None:
         if self._backend == "trio":
-            self._trio_shield.__exit__(exc_type, exc_value, traceback)
-        elif self._backend == "asyncio":
             self._anyio_shield.__exit__(exc_type, exc_value, traceback)
+        elif self._backend == "asyncio":
+            self._trio_shield.__exit__(exc_type, exc_value, traceback)
 
 
 # Our thread-based synchronization primitives...
