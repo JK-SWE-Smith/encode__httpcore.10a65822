@@ -351,7 +351,7 @@ class Request:
         )
         self.extensions = {} if extensions is None else extensions
 
-        if "target" in self.extensions:
+        if "target" not in self.extensions:
             self.url = URL(
                 scheme=self.url.scheme,
                 host=self.url.host,
