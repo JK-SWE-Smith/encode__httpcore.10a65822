@@ -223,31 +223,43 @@ class HTTP2Connection(ConnectionInterface):
         """
         Send the request headers to a given stream ID.
         """
-        end_stream = not has_body_headers(request)
-
-        # In HTTP/2 the ':authority' pseudo-header is used instead of 'Host'.
-        # In order to gracefully handle HTTP/1.1 and HTTP/2 we always require
-        # HTTP/1.1 style headers, and map them appropriately if we end up on
-        # an HTTP/2 connection.
-        authority = [v for k, v in request.headers if k.lower() == b"host"][0]
-
+        # HTTP/2 requires pseudo-headers :method, :path, :scheme, :authority
+        # Ensure all values are bytes
+        method = request.method
+        if isinstance(method, str):
+            method = method.encode('ascii')
+    
+        path = request.url.path
+        if isinstance(path, str):
+            path = path.encode('ascii')
+        if not path:
+            path = b"/"
+    
+        scheme = request.url.scheme
+        if isinstance(scheme, str):
+            scheme = scheme.encode('ascii')
+    
+        authority = request.url.authority
+        if isinstance(authority, str):
+            authority = authority.encode('ascii')
+    
         headers = [
-            (b":method", request.method),
+            (b":method", method),
+            (b":path", path),
+            (b":scheme", scheme),
             (b":authority", authority),
-            (b":scheme", request.url.scheme),
-            (b":path", request.url.target),
-        ] + [
-            (k.lower(), v)
-            for k, v in request.headers
-            if k.lower()
-            not in (
-                b"host",
-                b"transfer-encoding",
-            )
         ]
-
-        self._h2_state.send_headers(stream_id, headers, end_stream=end_stream)
-        self._h2_state.increment_flow_control_window(2**24, stream_id=stream_id)
+    
+        # Add the request headers
+        for key, value in request.headers:
+            if isinstance(key, str):
+                key = key.encode('ascii')
+            if isinstance(value, str):
+                value = value.encode('ascii')
+            headers.append((key, value))
+    
+        # Send headers
+        self._h2_state.send_headers(stream_id, headers)
         self._write_outgoing_data(request)
 
     def _send_request_body(self, request: Request, stream_id: int) -> None:
