@@ -282,30 +282,6 @@ class HTTP2Connection(ConnectionInterface):
         self._h2_state.end_stream(stream_id)
         self._write_outgoing_data(request)
 
-    # Receiving the response...
-
-    def _receive_response(
-        self, request: Request, stream_id: int
-    ) -> tuple[int, list[tuple[bytes, bytes]]]:
-        """
-        Return the response status code and headers for a given stream ID.
-        """
-        while True:
-            event = self._receive_stream_event(request, stream_id)
-            if isinstance(event, h2.events.ResponseReceived):
-                break
-
-        status_code = 200
-        headers = []
-        assert event.headers is not None
-        for k, v in event.headers:
-            if k == b":status":
-                status_code = int(v.decode("ascii", errors="ignore"))
-            elif not k.startswith(b":"):
-                headers.append((k, v))
-
-        return (status_code, headers)
-
     def _receive_response_body(
         self, request: Request, stream_id: int
     ) -> typing.Iterator[bytes]:
@@ -323,21 +299,6 @@ class HTTP2Connection(ConnectionInterface):
                 yield event.data
             elif isinstance(event, h2.events.StreamEnded):
                 break
-
-    def _receive_stream_event(
-        self, request: Request, stream_id: int
-    ) -> h2.events.ResponseReceived | h2.events.DataReceived | h2.events.StreamEnded:
-        """
-        Return the next available event for a given stream ID.
-
-        Will read more data from the network if required.
-        """
-        while not self._events.get(stream_id):
-            self._receive_events(request, stream_id)
-        event = self._events[stream_id].pop(0)
-        if isinstance(event, h2.events.StreamReset):
-            raise RemoteProtocolError(event)
-        return event
 
     def _receive_events(
         self, request: Request, stream_id: int | None = None
@@ -528,13 +489,6 @@ class HTTP2Connection(ConnectionInterface):
 
     def is_closed(self) -> bool:
         return self._state == HTTPConnectionState.CLOSED
-
-    def info(self) -> str:
-        origin = str(self._origin)
-        return (
-            f"{origin!r}, HTTP/2, {self._state.name}, "
-            f"Request Count: {self._request_count}"
-        )
 
     def __repr__(self) -> str:
         class_name = self.__class__.__name__
