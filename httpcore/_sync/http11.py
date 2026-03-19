@@ -196,8 +196,8 @@ class HTTP11Connection(ConnectionInterface):
     def _receive_response_body(
         self, request: Request
     ) -> typing.Iterator[bytes]:
-        timeouts = request.extensions.get("timeout", {})
         timeout = timeouts.get("read", None)
+        timeouts = request.extensions.get("timeout", {})
 
         while True:
             event = self._receive_event(timeout=timeout)
