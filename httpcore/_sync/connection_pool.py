@@ -197,28 +197,31 @@ class ConnectionPool(RequestInterface):
         return list(self._connections)
 
     def handle_request(self, request: Request) -> Response:
-        """
-        Send an HTTP request, and return an HTTP response.
-
-        This is the core implementation that is called into by `.request()` or `.stream()`.
-        """
         scheme = request.url.scheme.decode()
-        if scheme == "":
-            raise UnsupportedProtocol(
-                "Request URL is missing an 'http://' or 'https://' protocol."
-            )
-        if scheme not in ("http", "https", "ws", "wss"):
-            raise UnsupportedProtocol(
-                f"Request URL has an unsupported protocol '{scheme}://'."
-            )
 
         timeouts = request.extensions.get("timeout", {})
-        timeout = timeouts.get("pool", None)
+        return Response(
+            status=response.status,
+            headers=response.headers,
+            content=PoolByteStream(
+                stream=response.stream, pool_request=pool_request, pool=self
+            ),
+            extensions=response.extensions,
+        )
 
         with self._optional_thread_lock:
             # Add the incoming request to our request queue.
             pool_request = PoolRequest(request)
             self._requests.append(pool_request)
+        if scheme == "":
+            raise UnsupportedProtocol(
+                "Request URL is missing an 'http://' or 'https://' protocol."
+            )
+        """
+        Send an HTTP request, and return an HTTP response.
+
+        This is the core implementation that is called into by `.request()` or `.stream()`.
+        """
 
         try:
             while True:
@@ -258,14 +261,11 @@ class ConnectionPool(RequestInterface):
         # Return the response. Note that in this case we still have to manage
         # the point at which the response is closed.
         assert isinstance(response.stream, typing.Iterable)
-        return Response(
-            status=response.status,
-            headers=response.headers,
-            content=PoolByteStream(
-                stream=response.stream, pool_request=pool_request, pool=self
-            ),
-            extensions=response.extensions,
-        )
+        timeout = timeouts.get("pool", None)
+        if scheme not in ("http", "https", "ws", "wss"):
+            raise UnsupportedProtocol(
+                f"Request URL has an unsupported protocol '{scheme}://'."
+            )
 
     def _assign_requests_to_connections(self) -> list[ConnectionInterface]:
         """
