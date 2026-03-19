@@ -39,7 +39,7 @@ class HTTPConnectionState(enum.IntEnum):
     CLOSED = 3
 
 
-class AsyncHTTP2Connection(AsyncConnectionInterface):
+class AsyncHTTP2Connection():
     READ_NUM_BYTES = 64 * 1024
     CONFIG = h2.config.H2Configuration(validate_inbound_headers=False)
 
