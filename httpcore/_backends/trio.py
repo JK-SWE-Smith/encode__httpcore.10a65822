@@ -48,9 +48,6 @@ class TrioStream(AsyncNetworkStream):
             with trio.fail_after(timeout_or_inf):
                 await self._stream.send_all(data=buffer)
 
-    async def aclose(self) -> None:
-        await self._stream.aclose()
-
     async def start_tls(
         self,
         ssl_context: ssl.SSLContext,
@@ -97,13 +94,6 @@ class TrioStream(AsyncNetworkStream):
             socket = self.get_extra_info("socket")
             return socket.is_readable()
         return None
-
-    def _get_socket_stream(self) -> trio.SocketStream:
-        stream = self._stream
-        while isinstance(stream, trio.SSLStream):
-            stream = stream.transport_stream
-        assert isinstance(stream, trio.SocketStream)
-        return stream
 
 
 class TrioBackend(AsyncNetworkBackend):
