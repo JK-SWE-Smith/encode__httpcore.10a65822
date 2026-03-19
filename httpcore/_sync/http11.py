@@ -292,10 +292,9 @@ class HTTP11Connection(ConnectionInterface):
         return self._state == HTTPConnectionState.CLOSED
 
     def info(self) -> str:
-        origin = str(self._origin)
         return (
-            f"{origin!r}, HTTP/1.1, {self._state.name}, "
-            f"Request Count: {self._request_count}"
+            f"{self._origin!r} [{self._state.name}, "
+            f"Request Count: {self._request_count}]"
         )
 
     def __repr__(self) -> str:
