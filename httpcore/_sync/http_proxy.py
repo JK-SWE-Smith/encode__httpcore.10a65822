@@ -269,13 +269,6 @@ class TunnelHTTPConnection(ConnectionInterface):
         with self._connect_lock:
             if not self._connected:
                 target = b"%b:%d" % (self._remote_origin.host, self._remote_origin.port)
-
-                connect_url = URL(
-                    scheme=self._proxy_origin.scheme,
-                    host=self._proxy_origin.host,
-                    port=self._proxy_origin.port,
-                    target=target,
-                )
                 connect_headers = merge_headers(
                     [(b"Host", target), (b"Accept", b"*/*")], self._proxy_headers
                 )
@@ -285,13 +278,8 @@ class TunnelHTTPConnection(ConnectionInterface):
                     headers=connect_headers,
                     extensions=request.extensions,
                 )
-                connect_response = self._connection.handle_request(
-                    connect_request
-                )
 
                 if connect_response.status < 200 or connect_response.status > 299:
-                    reason_bytes = connect_response.extensions.get("reason_phrase", b"")
-                    reason_str = reason_bytes.decode("ascii", errors="ignore")
                     msg = "%d %s" % (connect_response.status, reason_str)
                     self._connection.close()
                     raise ProxyError(msg)
@@ -313,7 +301,6 @@ class TunnelHTTPConnection(ConnectionInterface):
                     "timeout": timeout,
                 }
                 with Trace("start_tls", logger, request, kwargs) as trace:
-                    stream = stream.start_tls(**kwargs)
                     trace.return_value = stream
 
                 # Determine if we should be using HTTP/1.1 or HTTP/2
@@ -326,20 +313,12 @@ class TunnelHTTPConnection(ConnectionInterface):
                 # Create the HTTP/1.1 or HTTP/2 connection
                 if http2_negotiated or (self._http2 and not self._http1):
                     from .http2 import HTTP2Connection
-
-                    self._connection = HTTP2Connection(
-                        origin=self._remote_origin,
-                        stream=stream,
-                        keepalive_expiry=self._keepalive_expiry,
-                    )
                 else:
                     self._connection = HTTP11Connection(
                         origin=self._remote_origin,
                         stream=stream,
                         keepalive_expiry=self._keepalive_expiry,
                     )
-
-                self._connected = True
         return self._connection.handle_request(request)
 
     def can_handle_request(self, origin: Origin) -> bool:

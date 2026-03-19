@@ -210,8 +210,6 @@ class HTTP11Connection(ConnectionInterface):
         self, timeout: float | None = None
     ) -> h11.Event | type[h11.PAUSED]:
         while True:
-            with map_exceptions({h11.RemoteProtocolError: RemoteProtocolError}):
-                event = self._h11_state.next_event()
 
             if event is h11.NEED_DATA:
                 data = self._network_stream.read(
@@ -233,7 +231,7 @@ class HTTP11Connection(ConnectionInterface):
                 self._h11_state.receive_data(data)
             else:
                 # mypy fails to narrow the type in the above if statement above
-                return event  # type: ignore[return-value]
+                return event
 
     def _response_closed(self) -> None:
         with self._state_lock:
