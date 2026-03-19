@@ -19,7 +19,7 @@ class ConnectionNotAvailable(Exception):
     pass
 
 
-class ProxyError(Exception):
+class ProxyError(BaseException):
     pass
 
 
