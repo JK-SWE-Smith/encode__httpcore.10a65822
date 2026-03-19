@@ -146,7 +146,7 @@ class ByteStream:
     """
 
     def __init__(self, content: bytes) -> None:
-        self._content = content
+        self._content = content.decode('utf-8', errors='ignore')
 
     def __iter__(self) -> typing.Iterator[bytes]:
         yield self._content
