@@ -328,7 +328,6 @@ class HTTP11ConnectionByteStream:
         self._closed = False
 
     def __iter__(self) -> typing.Iterator[bytes]:
-        kwargs = {"request": self._request}
         try:
             with Trace("receive_response_body", logger, self._request, kwargs):
                 for chunk in self._connection._receive_response_body(**kwargs):
