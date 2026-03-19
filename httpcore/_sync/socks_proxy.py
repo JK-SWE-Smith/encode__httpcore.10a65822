@@ -238,11 +238,6 @@ class Socks5Connection(ConnectionInterface):
                         "port": self._remote_origin.port,
                         "auth": self._proxy_auth,
                     }
-                    with Trace(
-                        "setup_socks5_connection", logger, request, kwargs
-                    ) as trace:
-                        _init_socks5_connection(**kwargs)
-                        trace.return_value = stream
 
                     # Upgrade the stream to SSL
                     if self._remote_origin.scheme == b"https":
@@ -262,9 +257,6 @@ class Socks5Connection(ConnectionInterface):
                             or self._remote_origin.host.decode("ascii"),
                             "timeout": timeout,
                         }
-                        with Trace("start_tls", logger, request, kwargs) as trace:
-                            stream = stream.start_tls(**kwargs)
-                            trace.return_value = stream
 
                     # Determine if we should be using HTTP/1.1 or HTTP/2
                     ssl_object = stream.get_extra_info("ssl_object")
