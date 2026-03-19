@@ -172,16 +172,10 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
             async with Trace("close", logger, None, {}):
                 await self._connection.aclose()
 
-    def is_available(self) -> bool:
+    def is_available(self) ->bool:
+        """TODO: Implement this function"""
         if self._connection is None:
-            # If HTTP/2 support is enabled, and the resulting connection could
-            # end up as HTTP/2 then we should indicate the connection as being
-            # available to service multiple requests.
-            return (
-                self._http2
-                and (self._origin.scheme == b"https" or not self._http1)
-                and not self._connect_failed
-            )
+            return not self._connect_failed
         return self._connection.is_available()
 
     def has_expired(self) -> bool:
@@ -191,7 +185,7 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
 
     def is_idle(self) -> bool:
         if self._connection is None:
-            return self._connect_failed
+            return not self._connect_failed
         return self._connection.is_idle()
 
     def is_closed(self) -> bool:
