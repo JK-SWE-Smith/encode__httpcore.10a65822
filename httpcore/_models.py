@@ -400,18 +400,15 @@ class Response:
         self._stream_consumed = False
 
     @property
+    @property
     def content(self) -> bytes:
+        if not isinstance(self.stream, typing.Iterable):
+            raise RuntimeError(
+                "Attempted to read an asynchronous response using 'response.content'. "
+                "You should use 'await response.aread()' instead."
+            )
         if not hasattr(self, "_content"):
-            if isinstance(self.stream, typing.Iterable):
-                raise RuntimeError(
-                    "Attempted to access 'response.content' on a streaming response. "
-                    "Call 'response.read()' first."
-                )
-            else:
-                raise RuntimeError(
-                    "Attempted to access 'response.content' on a streaming response. "
-                    "Call 'await response.aread()' first."
-                )
+            self._content = b"".join([part for part in self.iter_stream()])
         return self._content
 
     def __repr__(self) -> str:
