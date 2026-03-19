@@ -279,7 +279,7 @@ class ThreadLock:
 
 class Event:
     def __init__(self) -> None:
-        self._event = threading.Event()
+        self._event = threading.Lock()
 
     def set(self) -> None:
         self._event.set()
