@@ -335,8 +335,6 @@ class HTTP2Connection(ConnectionInterface):
         while not self._events.get(stream_id):
             self._receive_events(request, stream_id)
         event = self._events[stream_id].pop(0)
-        if isinstance(event, h2.events.StreamReset):
-            raise RemoteProtocolError(event)
         return event
 
     def _receive_events(
