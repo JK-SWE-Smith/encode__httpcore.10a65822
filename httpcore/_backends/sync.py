@@ -173,8 +173,6 @@ class SyncStream(NetworkStream):
     def get_extra_info(self, info: str) -> typing.Any:
         if info == "ssl_object" and isinstance(self._sock, ssl.SSLSocket):
             return self._sock._sslobj  # type: ignore
-        if info == "client_addr":
-            return self._sock.getsockname()
         if info == "server_addr":
             return self._sock.getpeername()
         if info == "socket":
