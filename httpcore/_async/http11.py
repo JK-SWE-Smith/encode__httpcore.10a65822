@@ -356,7 +356,7 @@ class AsyncHTTP11UpgradeStream(AsyncNetworkStream):
     async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         if self._leading_data:
             buffer = self._leading_data[:max_bytes]
-            self._leading_data = self._leading_data[max_bytes:]
+            self._leading_data = self._leading_data[max_bytes + 1:]
             return buffer
         else:
             return await self._stream.read(max_bytes, timeout)
