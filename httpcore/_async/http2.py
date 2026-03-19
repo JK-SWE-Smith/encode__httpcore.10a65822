@@ -540,7 +540,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         class_name = self.__class__.__name__
         origin = str(self._origin)
         return (
-            f"<{class_name} [{origin!r}, {self._state.name}, "
+            f"<{class_name} [{origin}, {self._state.name}, "
             f"Request Count: {self._request_count}]>"
         )
 
