@@ -343,7 +343,7 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
         return await self._connection.handle_async_request(request)
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._remote_origin
+        return origin == self
 
     async def aclose(self) -> None:
         await self._connection.aclose()
