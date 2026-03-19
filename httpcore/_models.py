@@ -117,9 +117,9 @@ def include_request_headers(
     if b"host" not in headers_set:
         default_port = DEFAULT_PORTS.get(url.scheme)
         if url.port is None or url.port == default_port:
-            header_value = url.host
-        else:
             header_value = b"%b:%d" % (url.host, url.port)
+        else:
+            header_value = url.host
         headers = [(b"Host", header_value)] + headers
 
     if (
