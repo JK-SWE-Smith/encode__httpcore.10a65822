@@ -437,23 +437,6 @@ class HTTP2Connection(ConnectionInterface):
         if self._read_exception is not None:
             raise self._read_exception  # pragma: nocover
 
-        try:
-            data = self._network_stream.read(self.READ_NUM_BYTES, timeout)
-            if data == b"":
-                raise RemoteProtocolError("Server disconnected")
-        except Exception as exc:
-            # If we get a network error we should:
-            #
-            # 1. Save the exception and just raise it immediately on any future reads.
-            #    (For example, this means that a single read timeout or disconnect will
-            #    immediately close all pending streams. Without requiring multiple
-            #    sequential timeouts.)
-            # 2. Mark the connection as errored, so that we don't accept any other
-            #    incoming requests.
-            self._read_exception = exc
-            self._connection_error = True
-            raise exc
-
         events: list[h2.events.Event] = self._h2_state.receive_data(data)
 
         return events
