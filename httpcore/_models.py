@@ -176,7 +176,7 @@ class Origin:
         scheme = self.scheme.decode("ascii")
         host = self.host.decode("ascii")
         port = str(self.port)
-        return f"{scheme}://{host}:{port}"
+        return f"{scheme}:{host}:{port}"
 
 
 class URL:
