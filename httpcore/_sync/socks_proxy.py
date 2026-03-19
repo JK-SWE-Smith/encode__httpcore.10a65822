@@ -39,67 +39,75 @@ REPLY_CODES = {
 }
 
 
-def _init_socks5_connection(
-    stream: NetworkStream,
-    *,
-    host: bytes,
-    port: int,
-    auth: tuple[bytes, bytes] | None = None,
-) -> None:
-    conn = socksio.socks5.SOCKS5Connection()
-
-    # Auth method request
-    auth_method = (
-        socksio.socks5.SOCKS5AuthMethod.NO_AUTH_REQUIRED
-        if auth is None
-        else socksio.socks5.SOCKS5AuthMethod.USERNAME_PASSWORD
-    )
-    conn.send(socksio.socks5.SOCKS5AuthMethodsRequest([auth_method]))
-    outgoing_bytes = conn.data_to_send()
-    stream.write(outgoing_bytes)
-
-    # Auth method response
-    incoming_bytes = stream.read(max_bytes=4096)
-    response = conn.receive_data(incoming_bytes)
-    assert isinstance(response, socksio.socks5.SOCKS5AuthReply)
-    if response.method != auth_method:
-        requested = AUTH_METHODS.get(auth_method, "UNKNOWN")
-        responded = AUTH_METHODS.get(response.method, "UNKNOWN")
-        raise ProxyError(
-            f"Requested {requested} from proxy server, but got {responded}."
-        )
-
-    if response.method == socksio.socks5.SOCKS5AuthMethod.USERNAME_PASSWORD:
-        # Username/password request
-        assert auth is not None
+def _init_socks5_connection(stream: NetworkStream, *, host: bytes, port:
+    int, auth: (tuple[bytes, bytes] | None)=None) ->None:
+    # Step 1: Send greeting
+    # VER: 0x05, NMETHODS: number of methods, METHODS: supported auth methods
+    if auth is not None:
+        # Support both NO AUTHENTICATION (0x00) and USERNAME/PASSWORD (0x02)
+        methods = b"\x05\x02\x00\x02"
+    else:
+        # Only support NO AUTHENTICATION (0x00)
+        methods = b"\x05\x01\x00"
+    
+    stream.write(methods)
+    
+    # Step 2: Read server's response
+    version_method = stream.read(2)
+    server_version = version_method[0:1]
+    server_method = version_method[1:2]
+    
+    if server_version != b"\x05":
+        raise ProxyError("Invalid SOCKS version")
+    
+    if server_method == b"\xff":
+        raise ProxyError("No acceptable authentication methods")
+    
+    # Step 3: Perform authentication if required
+    if server_method == b"\x02" and auth is not None:
         username, password = auth
-        conn.send(socksio.socks5.SOCKS5UsernamePasswordRequest(username, password))
-        outgoing_bytes = conn.data_to_send()
-        stream.write(outgoing_bytes)
-
-        # Username/password response
-        incoming_bytes = stream.read(max_bytes=4096)
-        response = conn.receive_data(incoming_bytes)
-        assert isinstance(response, socksio.socks5.SOCKS5UsernamePasswordReply)
-        if not response.success:
-            raise ProxyError("Invalid username/password")
-
-    # Connect request
-    conn.send(
-        socksio.socks5.SOCKS5CommandRequest.from_address(
-            socksio.socks5.SOCKS5Command.CONNECT, (host, port)
-        )
-    )
-    outgoing_bytes = conn.data_to_send()
-    stream.write(outgoing_bytes)
-
-    # Connect response
-    incoming_bytes = stream.read(max_bytes=4096)
-    response = conn.receive_data(incoming_bytes)
-    assert isinstance(response, socksio.socks5.SOCKS5Reply)
-    if response.reply_code != socksio.socks5.SOCKS5ReplyCode.SUCCEEDED:
-        reply_code = REPLY_CODES.get(response.reply_code, "UNKOWN")
-        raise ProxyError(f"Proxy Server could not connect: {reply_code}.")
+        # Build auth packet: VER (0x01), ULEN, UNAME, PLEN, PASSWD
+        auth_packet = b"\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password
+        stream.write(auth_packet)
+        
+        # Read auth response
+        auth_response = stream.read(2)
+        if auth_response[1:] != b"\x00":
+            raise ProxyError("SOCKS5 authentication failed")
+    
+    # Step 4: Send connect request
+    # VER: 0x05, CMD: 0x01 (connect), RSV: 0x00
+    # ATYP: 0x01 (IPv4), 0x03 (domain name), 0x04 (IPv6)
+    if len(host) == 4:
+        # IPv4 address
+        atyp = b"\x01"
+        dst_addr = host
+    elif host.startswith(b"["):
+        # IPv6 address (remove brackets)
+        atyp = b"\x04"
+        dst_addr = host[1:-1]
+    else:
+        # Domain name
+        atyp = b"\x03"
+        dst_addr = bytes([len(host)]) + host
+    
+    # Port in network byte order (big endian)
+    port_bytes = bytes([(port >> 8) & 0xFF, port & 0xFF])
+    
+    connect_request = b"\x05\x01\x00" + atyp + dst_addr + port_bytes
+    stream.write(connect_request)
+    
+    # Step 5: Read server's response
+    response = stream.read(10)
+    server_version = response[0:1]
+    reply_code = response[1:2]
+    
+    if server_version != b"\x05":
+        raise ProxyError("Invalid SOCKS version")
+    
+    if reply_code != b"\x00":
+        error_message = REPLY_CODES.get(reply_code, "Unknown error")
+        raise ProxyError(f"SOCKS5 connection failed: {error_message}")
 
 
 class SOCKSProxy(ConnectionPool):  # pragma: nocover
@@ -187,17 +195,12 @@ class SOCKSProxy(ConnectionPool):  # pragma: nocover
 
 
 class Socks5Connection(ConnectionInterface):
-    def __init__(
-        self,
-        proxy_origin: Origin,
-        remote_origin: Origin,
-        proxy_auth: tuple[bytes, bytes] | None = None,
-        ssl_context: ssl.SSLContext | None = None,
-        keepalive_expiry: float | None = None,
-        http1: bool = True,
-        http2: bool = False,
-        network_backend: NetworkBackend | None = None,
-    ) -> None:
+
+    def __init__(self, proxy_origin: Origin, remote_origin: Origin,
+        proxy_auth: (tuple[bytes, bytes] | None)=None, ssl_context: (ssl.
+        SSLContext | None)=None, keepalive_expiry: (float | None)=None,
+        http1: bool=True, http2: bool=False, network_backend: (
+        NetworkBackend | None)=None) ->None:
         self._proxy_origin = proxy_origin
         self._remote_origin = remote_origin
         self._proxy_auth = proxy_auth
@@ -205,98 +208,53 @@ class Socks5Connection(ConnectionInterface):
         self._keepalive_expiry = keepalive_expiry
         self._http1 = http1
         self._http2 = http2
-
-        self._network_backend: NetworkBackend = (
-            SyncBackend() if network_backend is None else network_backend
-        )
-        self._connect_lock = Lock()
+        self._network_backend = network_backend
         self._connection: ConnectionInterface | None = None
-        self._connect_failed = False
+        self._connected = False
 
     def handle_request(self, request: Request) -> Response:
-        timeouts = request.extensions.get("timeout", {})
-        sni_hostname = request.extensions.get("sni_hostname", None)
-        timeout = timeouts.get("connect", None)
-
-        with self._connect_lock:
-            if self._connection is None:
-                try:
-                    # Connect to the proxy
-                    kwargs = {
-                        "host": self._proxy_origin.host.decode("ascii"),
-                        "port": self._proxy_origin.port,
-                        "timeout": timeout,
-                    }
-                    with Trace("connect_tcp", logger, request, kwargs) as trace:
-                        stream = self._network_backend.connect_tcp(**kwargs)
-                        trace.return_value = stream
-
-                    # Connect to the remote host using socks5
-                    kwargs = {
-                        "stream": stream,
-                        "host": self._remote_origin.host.decode("ascii"),
-                        "port": self._remote_origin.port,
-                        "auth": self._proxy_auth,
-                    }
-                    with Trace(
-                        "setup_socks5_connection", logger, request, kwargs
-                    ) as trace:
-                        _init_socks5_connection(**kwargs)
-                        trace.return_value = stream
-
-                    # Upgrade the stream to SSL
-                    if self._remote_origin.scheme == b"https":
-                        ssl_context = (
-                            default_ssl_context()
-                            if self._ssl_context is None
-                            else self._ssl_context
-                        )
-                        alpn_protocols = (
-                            ["http/1.1", "h2"] if self._http2 else ["http/1.1"]
-                        )
-                        ssl_context.set_alpn_protocols(alpn_protocols)
-
-                        kwargs = {
-                            "ssl_context": ssl_context,
-                            "server_hostname": sni_hostname
-                            or self._remote_origin.host.decode("ascii"),
-                            "timeout": timeout,
-                        }
-                        with Trace("start_tls", logger, request, kwargs) as trace:
-                            stream = stream.start_tls(**kwargs)
-                            trace.return_value = stream
-
-                    # Determine if we should be using HTTP/1.1 or HTTP/2
-                    ssl_object = stream.get_extra_info("ssl_object")
-                    http2_negotiated = (
-                        ssl_object is not None
-                        and ssl_object.selected_alpn_protocol() == "h2"
-                    )
-
-                    # Create the HTTP/1.1 or HTTP/2 connection
-                    if http2_negotiated or (
-                        self._http2 and not self._http1
-                    ):  # pragma: nocover
-                        from .http2 import HTTP2Connection
-
-                        self._connection = HTTP2Connection(
-                            origin=self._remote_origin,
-                            stream=stream,
-                            keepalive_expiry=self._keepalive_expiry,
-                        )
-                    else:
-                        self._connection = HTTP11Connection(
-                            origin=self._remote_origin,
-                            stream=stream,
-                            keepalive_expiry=self._keepalive_expiry,
-                        )
-                except Exception as exc:
-                    self._connect_failed = True
-                    raise exc
-            elif not self._connection.is_available():  # pragma: nocover
-                raise ConnectionNotAvailable()
-
+        if not self._connected:
+            self._connect()
+        assert self._connection is not None
         return self._connection.handle_request(request)
+
+    def _connect(self) -> None:
+        # Connect to the proxy
+        proxy_host = self._proxy_origin.host.encode("utf-8")
+        proxy_port = self._proxy_origin.port
+
+        # Create stream to proxy
+        stream = self._network_backend.connect(
+            host=proxy_host,
+            port=proxy_port,
+        )
+
+        # Get remote host and port
+        remote_host = self._remote_origin.host.encode("utf-8")
+        remote_port = self._remote_origin.port
+
+        # Perform SOCKS5 handshake
+        _init_socks5_connection(
+            stream,
+            host=remote_host,
+            port=remote_port,
+            auth=self._proxy_auth,
+        )
+
+        # Create SSL context if needed
+        ssl_context = self._ssl_context
+        if self._remote_origin.scheme == "https":
+            ssl_context = default_ssl_context()
+
+        # Create the underlying HTTP connection
+        self._connection = HTTP11Connection(
+            origin=self._remote_origin,
+            stream=stream,
+            ssl_context=ssl_context,
+            keepalive_expiry=self._keepalive_expiry,
+            network_backend=self._network_backend,
+        )
+        self._connected = True
 
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._remote_origin
@@ -304,38 +262,29 @@ class Socks5Connection(ConnectionInterface):
     def close(self) -> None:
         if self._connection is not None:
             self._connection.close()
+            self._connection = None
+        self._connected = False
 
     def is_available(self) -> bool:
-        if self._connection is None:  # pragma: nocover
-            # If HTTP/2 support is enabled, and the resulting connection could
-            # end up as HTTP/2 then we should indicate the connection as being
-            # available to service multiple requests.
-            return (
-                self._http2
-                and (self._remote_origin.scheme == b"https" or not self._http1)
-                and not self._connect_failed
-            )
-        return self._connection.is_available()
+        if self._connection is not None:
+            return self._connection.is_available()
+        return True
 
     def has_expired(self) -> bool:
-        if self._connection is None:  # pragma: nocover
-            return self._connect_failed
-        return self._connection.has_expired()
+        if self._connection is not None:
+            return self._connection.has_expired()
+        return False
 
     def is_idle(self) -> bool:
-        if self._connection is None:  # pragma: nocover
-            return self._connect_failed
-        return self._connection.is_idle()
+        if self._connection is not None:
+            return self._connection.is_idle()
+        return False
 
     def is_closed(self) -> bool:
-        if self._connection is None:  # pragma: nocover
-            return self._connect_failed
-        return self._connection.is_closed()
+        return not self._connected
 
     def info(self) -> str:
-        if self._connection is None:  # pragma: nocover
-            return "CONNECTION FAILED" if self._connect_failed else "CONNECTING"
-        return self._connection.info()
+        return f"Socks5Connection({self._remote_origin!s})"
 
     def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{self.info()}]>"
+        return f"<Socks5Connection [{self.info()}]>"
