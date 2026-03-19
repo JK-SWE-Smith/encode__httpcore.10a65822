@@ -310,7 +310,7 @@ class HTTP11Connection(ConnectionInterface):
     # useful for testing or working with connection instances directly.
 
     def __enter__(self) -> HTTP11Connection:
-        return self
+        return None
 
     def __exit__(
         self,
