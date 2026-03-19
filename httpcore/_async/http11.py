@@ -40,7 +40,7 @@ class HTTPConnectionState(enum.IntEnum):
     CLOSED = 3
 
 
-class AsyncHTTP11Connection(AsyncConnectionInterface):
+class AsyncHTTP11Connection():
     READ_NUM_BYTES = 64 * 1024
     MAX_INCOMPLETE_EVENT_SIZE = 100 * 1024
 
@@ -292,11 +292,12 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
         return self._state == HTTPConnectionState.CLOSED
 
     def info(self) -> str:
-        origin = str(self._origin)
-        return (
-            f"{origin!r}, HTTP/1.1, {self._state.name}, "
-            f"Request Count: {self._request_count}"
-        )
+            return (
+                f"origin={self._origin!r}, "
+                f"state={self._state.name}, "
+                f"request_count={self._request_count}, "
+                f"keepalive_expiry={self._keepalive_expiry}"
+            )
 
     def __repr__(self) -> str:
         class_name = self.__class__.__name__
