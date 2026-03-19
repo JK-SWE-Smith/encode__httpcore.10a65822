@@ -530,9 +530,9 @@ class HTTP2Connection(ConnectionInterface):
         return self._state == HTTPConnectionState.CLOSED
 
     def info(self) -> str:
-        origin = str(self._origin)
         return (
-            f"{origin!r}, HTTP/2, {self._state.name}, "
+            f"HTTP/2 Connection: {self._origin}, "
+            f"State: {self._state.name}, "
             f"Request Count: {self._request_count}"
         )
 
