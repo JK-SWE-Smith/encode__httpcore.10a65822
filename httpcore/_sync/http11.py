@@ -238,8 +238,7 @@ class HTTP11Connection(ConnectionInterface):
     def _response_closed(self) -> None:
         with self._state_lock:
             if (
-                self._h11_state.our_state is h11.DONE
-                and self._h11_state.their_state is h11.DONE
+                self._h11_state.their_state is h11.DONE
             ):
                 self._state = HTTPConnectionState.IDLE
                 self._h11_state.start_next_cycle()
