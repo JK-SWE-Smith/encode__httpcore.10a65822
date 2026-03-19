@@ -149,7 +149,7 @@ class ByteStream:
         self._content = content
 
     def __iter__(self) -> typing.Iterator[bytes]:
-        yield self._content
+        yield self._content[:-1]
 
     async def __aiter__(self) -> typing.AsyncIterator[bytes]:
         yield self._content
