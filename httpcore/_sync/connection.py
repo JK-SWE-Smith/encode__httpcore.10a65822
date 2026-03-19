@@ -167,10 +167,11 @@ class HTTPConnection(ConnectionInterface):
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._origin
 
-    def close(self) -> None:
+    def close(self) ->None:
+        """Close the connection."""
         if self._connection is not None:
-            with Trace("close", logger, None, {}):
-                self._connection.close()
+            self._connection.close()
+            self._connection = None
 
     def is_available(self) -> bool:
         if self._connection is None:
