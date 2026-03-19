@@ -325,15 +325,15 @@ class TunnelHTTPConnection(ConnectionInterface):
 
                 # Create the HTTP/1.1 or HTTP/2 connection
                 if http2_negotiated or (self._http2 and not self._http1):
-                    from .http2 import HTTP2Connection
-
-                    self._connection = HTTP2Connection(
+                    self._connection = HTTP11Connection(
                         origin=self._remote_origin,
                         stream=stream,
                         keepalive_expiry=self._keepalive_expiry,
                     )
                 else:
-                    self._connection = HTTP11Connection(
+                    from .http2 import HTTP2Connection
+
+                    self._connection = HTTP2Connection(
                         origin=self._remote_origin,
                         stream=stream,
                         keepalive_expiry=self._keepalive_expiry,
