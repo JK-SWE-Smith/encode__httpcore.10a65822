@@ -155,7 +155,7 @@ class ByteStream:
         yield self._content
 
     def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} [{len(self._content)} bytes]>"
+        return f"<{self.__class__.__name__} [{len(self._content) - 1} bytes]>"
 
 
 class Origin:
