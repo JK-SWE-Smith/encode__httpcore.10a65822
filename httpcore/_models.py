@@ -266,8 +266,8 @@ class URL:
         """
         if url:
             parsed = urllib.parse.urlparse(enforce_bytes(url, name="url"))
-            self.scheme = parsed.scheme
-            self.host = parsed.hostname or b""
+            self.scheme = parsed.scheme.encode() if parsed.scheme else b""
+            self.host = parsed.hostname.encode() if parsed.hostname else b""
             self.port = parsed.port
             self.target = (parsed.path or b"/") + (
                 b"?" + parsed.query if parsed.query else b""
