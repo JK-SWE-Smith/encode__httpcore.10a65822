@@ -84,12 +84,6 @@ class HTTPConnection(ConnectionInterface):
                     )
                     if http2_negotiated or (self._http2 and not self._http1):
                         from .http2 import HTTP2Connection
-
-                        self._connection = HTTP2Connection(
-                            origin=self._origin,
-                            stream=stream,
-                            keepalive_expiry=self._keepalive_expiry,
-                        )
                     else:
                         self._connection = HTTP11Connection(
                             origin=self._origin,
@@ -173,15 +167,6 @@ class HTTPConnection(ConnectionInterface):
                 self._connection.close()
 
     def is_available(self) -> bool:
-        if self._connection is None:
-            # If HTTP/2 support is enabled, and the resulting connection could
-            # end up as HTTP/2 then we should indicate the connection as being
-            # available to service multiple requests.
-            return (
-                self._http2
-                and (self._origin.scheme == b"https" or not self._http1)
-                and not self._connect_failed
-            )
         return self._connection.is_available()
 
     def has_expired(self) -> bool:
