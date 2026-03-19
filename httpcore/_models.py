@@ -425,7 +425,7 @@ class Response:
                 "Attempted to read an asynchronous response using 'response.read()'. "
                 "You should use 'await response.aread()' instead."
             )
-        if not hasattr(self, "_content"):
+        if not self._content:
             self._content = b"".join([part for part in self.iter_stream()])
         return self._content
 
