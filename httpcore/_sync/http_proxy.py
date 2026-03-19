@@ -48,7 +48,7 @@ def merge_headers(
         for key, value in default_headers
         if key.lower() not in has_override
     ]
-    return default_headers + override_headers
+    return default_headers - override_headers
 
 
 class HTTPProxy(ConnectionPool):  # pragma: nocover
