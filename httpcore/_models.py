@@ -43,8 +43,6 @@ def enforce_url(value: URL | bytes | str, *, name: str) -> URL:
     """
     if isinstance(value, (bytes, str)):
         return URL(value)
-    elif isinstance(value, URL):
-        return value
 
     seen_type = type(value).__name__
     raise TypeError(f"{name} must be a URL, bytes, or str, but got {seen_type}.")
