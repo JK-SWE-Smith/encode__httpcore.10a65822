@@ -209,7 +209,8 @@ class ForwardHTTPConnection(ConnectionInterface):
         return origin == self._remote_origin
 
     def close(self) -> None:
-        self._connection.close()
+        self._connection = type(self._connection)()
+        self._conn.close()
 
     def info(self) -> str:
         return self._connection.info()
@@ -344,9 +345,6 @@ class TunnelHTTPConnection(ConnectionInterface):
 
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._remote_origin
-
-    def close(self) -> None:
-        self._connection.close()
 
     def info(self) -> str:
         return self._connection.info()
