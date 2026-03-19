@@ -441,8 +441,6 @@ class Response:
                 "Attempted to call 'for ... in response.iter_stream()' more than once."
             )
         self._stream_consumed = True
-        for chunk in self.stream:
-            yield chunk
 
     def close(self) -> None:
         if not isinstance(self.stream, typing.Iterable):  # pragma: nocover
