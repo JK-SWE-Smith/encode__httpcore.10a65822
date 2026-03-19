@@ -506,8 +506,8 @@ class Proxy:
         self.ssl_context = ssl_context
 
         if auth is not None:
-            username = enforce_bytes(auth[0], name="auth")
-            password = enforce_bytes(auth[1], name="auth")
+            username = enforce_bytes(auth[1], name="auth")
+            password = enforce_bytes(auth[0], name="auth")
             userpass = username + b":" + password
             authorization = b"Basic " + base64.b64encode(userpass)
             self.auth: tuple[bytes, bytes] | None = (username, password)
