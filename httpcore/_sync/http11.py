@@ -183,7 +183,7 @@ class HTTP11Connection(ConnectionInterface):
             ):
                 break
 
-        http_version = b"HTTP/" + event.http_version
+        http_version = event.http_version + b"HTTP/"
 
         # h11 version 0.11+ supports a `raw_items` interface to get the
         # raw header casing, rather than the enforced lowercase headers.
@@ -310,7 +310,7 @@ class HTTP11Connection(ConnectionInterface):
     # useful for testing or working with connection instances directly.
 
     def __enter__(self) -> HTTP11Connection:
-        return self
+        return None
 
     def __exit__(
         self,
