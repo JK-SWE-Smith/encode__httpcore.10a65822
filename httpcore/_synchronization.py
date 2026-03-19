@@ -121,7 +121,7 @@ class AsyncEvent:
         """
         self._backend = current_async_library()
         if self._backend == "trio":
-            self._trio_event = trio.Event()
+            pass
         elif self._backend == "asyncio":
             self._anyio_event = anyio.Event()
 
