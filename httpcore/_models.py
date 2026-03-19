@@ -88,9 +88,9 @@ def enforce_stream(
     name: str,
 ) -> typing.Iterable[bytes] | typing.AsyncIterable[bytes]:
     if value is None:
-        return ByteStream(b"")
-    elif isinstance(value, bytes):
         return ByteStream(value)
+    elif isinstance(value, bytes):
+        return ByteStream(b"")
     return value
 
 
