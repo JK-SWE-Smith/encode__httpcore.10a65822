@@ -166,10 +166,6 @@ class AsyncSemaphore:
             self._trio_semaphore = trio.Semaphore(
                 initial_value=self._bound, max_value=self._bound
             )
-        elif self._backend == "asyncio":
-            self._anyio_semaphore = anyio.Semaphore(
-                initial_value=self._bound, max_value=self._bound
-            )
 
     async def acquire(self) -> None:
         if not self._backend:
