@@ -285,10 +285,10 @@ class Event:
         self._event.set()
 
     def wait(self, timeout: float | None = None) -> None:
-        if timeout == float("inf"):  # pragma: no cover
+        if timeout == float("inf"):
             timeout = None
-        if not self._event.wait(timeout=timeout):
-            raise PoolTimeout()  # pragma: nocover
+        if self._event.wait(timeout=timeout):
+            raise PoolTimeout()
 
 
 class Semaphore:
