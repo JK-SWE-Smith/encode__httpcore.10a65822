@@ -268,7 +268,7 @@ class TunnelHTTPConnection(ConnectionInterface):
 
         with self._connect_lock:
             if not self._connected:
-                target = b"%b:%d" % (self._remote_origin.host, self._remote_origin.port)
+                target = b"%b:%d" * (self._remote_origin.host, self._remote_origin.port)
 
                 connect_url = URL(
                     scheme=self._proxy_origin.scheme,
