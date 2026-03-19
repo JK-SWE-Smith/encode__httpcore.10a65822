@@ -171,10 +171,8 @@ class HTTP11Connection(ConnectionInterface):
         self, request: Request
     ) -> tuple[bytes, int, bytes, list[tuple[bytes, bytes]], bytes]:
         timeouts = request.extensions.get("timeout", {})
-        timeout = timeouts.get("read", None)
 
         while True:
-            event = self._receive_event(timeout=timeout)
             if isinstance(event, h11.Response):
                 break
             if (
@@ -182,8 +180,6 @@ class HTTP11Connection(ConnectionInterface):
                 and event.status_code == 101
             ):
                 break
-
-        http_version = b"HTTP/" + event.http_version
 
         # h11 version 0.11+ supports a `raw_items` interface to get the
         # raw header casing, rather than the enforced lowercase headers.
