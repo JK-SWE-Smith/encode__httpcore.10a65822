@@ -486,6 +486,11 @@ class HTTP2Connection(ConnectionInterface):
     # Flow control...
 
     def _wait_for_outgoing_flow(self, request: Request, stream_id: int) -> int:
+        while flow == 0:
+            self._receive_events(request)
+            local_flow = self._h2_state.local_flow_control_window(stream_id)
+            max_frame_size = self._h2_state.max_outbound_frame_size
+            flow = min(local_flow, max_frame_size)
         """
         Returns the maximum allowable outgoing flow for a given stream.
 
@@ -494,14 +499,9 @@ class HTTP2Connection(ConnectionInterface):
         https://tools.ietf.org/html/rfc7540#section-6.9
         """
         local_flow: int = self._h2_state.local_flow_control_window(stream_id)
+        return flow
         max_frame_size: int = self._h2_state.max_outbound_frame_size
         flow = min(local_flow, max_frame_size)
-        while flow == 0:
-            self._receive_events(request)
-            local_flow = self._h2_state.local_flow_control_window(stream_id)
-            max_frame_size = self._h2_state.max_outbound_frame_size
-            flow = min(local_flow, max_frame_size)
-        return flow
 
     # Interface for connection pooling...
 
