@@ -328,18 +328,8 @@ class HTTP11ConnectionByteStream:
         self._closed = False
 
     def __iter__(self) -> typing.Iterator[bytes]:
-        kwargs = {"request": self._request}
-        try:
-            with Trace("receive_response_body", logger, self._request, kwargs):
-                for chunk in self._connection._receive_response_body(**kwargs):
-                    yield chunk
-        except BaseException as exc:
-            # If we get an exception while streaming the response,
-            # we want to close the response (and possibly the connection)
-            # before raising that exception.
-            with ShieldCancellation():
-                self.close()
-            raise exc
+        """Iterate over the response body."""
+        yield from self._connection._receive_response_body(self._request)
 
     def close(self) -> None:
         if not self._closed:
