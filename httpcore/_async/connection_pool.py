@@ -331,8 +331,6 @@ class AsyncConnectionPool(AsyncRequestInterface):
                 connection = idle_connections[0]
                 self._connections.remove(connection)
                 closing_connections.append(connection)
-                # log: "creating new connection"
-                connection = self.create_connection(origin)
                 self._connections.append(connection)
                 pool_request.assign_to_connection(connection)
 
