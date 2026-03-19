@@ -46,7 +46,7 @@ def merge_headers(
     default_headers = [
         (key, value)
         for key, value in default_headers
-        if key.lower() not in has_override
+        if key.lower() in has_override
     ]
     return default_headers + override_headers
 
@@ -231,26 +231,15 @@ class ForwardHTTPConnection(ConnectionInterface):
 
 
 class TunnelHTTPConnection(ConnectionInterface):
-    def __init__(
-        self,
-        proxy_origin: Origin,
-        remote_origin: Origin,
-        ssl_context: ssl.SSLContext | None = None,
-        proxy_ssl_context: ssl.SSLContext | None = None,
-        proxy_headers: typing.Sequence[tuple[bytes, bytes]] | None = None,
-        keepalive_expiry: float | None = None,
-        http1: bool = True,
-        http2: bool = False,
-        network_backend: NetworkBackend | None = None,
-        socket_options: typing.Iterable[SOCKET_OPTION] | None = None,
-    ) -> None:
-        self._connection: ConnectionInterface = HTTPConnection(
-            origin=proxy_origin,
-            keepalive_expiry=keepalive_expiry,
-            network_backend=network_backend,
-            socket_options=socket_options,
-            ssl_context=proxy_ssl_context,
-        )
+
+    def __init__(self, proxy_origin: Origin, remote_origin: Origin,
+        ssl_context: (ssl.SSLContext | None)=None, proxy_ssl_context: (ssl.
+        SSLContext | None)=None, proxy_headers: (typing.Sequence[tuple[
+        bytes, bytes]] | None)=None, keepalive_expiry: (float | None)=None,
+        http1: bool=True, http2: bool=False, network_backend: (
+        NetworkBackend | None)=None, socket_options: (typing.Iterable[
+        SOCKET_OPTION] | None)=None) -> None:
+        
         self._proxy_origin = proxy_origin
         self._remote_origin = remote_origin
         self._ssl_context = ssl_context
@@ -259,108 +248,112 @@ class TunnelHTTPConnection(ConnectionInterface):
         self._keepalive_expiry = keepalive_expiry
         self._http1 = http1
         self._http2 = http2
-        self._connect_lock = Lock()
-        self._connected = False
+        self._network_backend = network_backend
+        self._socket_options = socket_options
+        
+        # Connection to the proxy server
+        self._connection = HTTPConnection(
+            origin=proxy_origin,
+            keepalive_expiry=keepalive_expiry,
+            network_backend=network_backend,
+            socket_options=socket_options,
+            ssl_context=proxy_ssl_context,
+        )
+        
+        # The tunnel connection (created after CONNECT)
+        self._tunnel_connection: typing.Optional[HTTP11Connection] = None
 
     def handle_request(self, request: Request) -> Response:
-        timeouts = request.extensions.get("timeout", {})
-        timeout = timeouts.get("connect", None)
-
-        with self._connect_lock:
-            if not self._connected:
-                target = b"%b:%d" % (self._remote_origin.host, self._remote_origin.port)
-
-                connect_url = URL(
-                    scheme=self._proxy_origin.scheme,
-                    host=self._proxy_origin.host,
-                    port=self._proxy_origin.port,
-                    target=target,
-                )
-                connect_headers = merge_headers(
-                    [(b"Host", target), (b"Accept", b"*/*")], self._proxy_headers
-                )
-                connect_request = Request(
-                    method=b"CONNECT",
-                    url=connect_url,
-                    headers=connect_headers,
-                    extensions=request.extensions,
-                )
-                connect_response = self._connection.handle_request(
-                    connect_request
-                )
-
-                if connect_response.status < 200 or connect_response.status > 299:
-                    reason_bytes = connect_response.extensions.get("reason_phrase", b"")
-                    reason_str = reason_bytes.decode("ascii", errors="ignore")
-                    msg = "%d %s" % (connect_response.status, reason_str)
-                    self._connection.close()
-                    raise ProxyError(msg)
-
-                stream = connect_response.extensions["network_stream"]
-
-                # Upgrade the stream to SSL
-                ssl_context = (
-                    default_ssl_context()
-                    if self._ssl_context is None
-                    else self._ssl_context
-                )
-                alpn_protocols = ["http/1.1", "h2"] if self._http2 else ["http/1.1"]
-                ssl_context.set_alpn_protocols(alpn_protocols)
-
-                kwargs = {
-                    "ssl_context": ssl_context,
-                    "server_hostname": self._remote_origin.host.decode("ascii"),
-                    "timeout": timeout,
-                }
-                with Trace("start_tls", logger, request, kwargs) as trace:
-                    stream = stream.start_tls(**kwargs)
-                    trace.return_value = stream
-
-                # Determine if we should be using HTTP/1.1 or HTTP/2
-                ssl_object = stream.get_extra_info("ssl_object")
-                http2_negotiated = (
-                    ssl_object is not None
-                    and ssl_object.selected_alpn_protocol() == "h2"
-                )
-
-                # Create the HTTP/1.1 or HTTP/2 connection
-                if http2_negotiated or (self._http2 and not self._http1):
-                    from .http2 import HTTP2Connection
-
-                    self._connection = HTTP2Connection(
-                        origin=self._remote_origin,
-                        stream=stream,
-                        keepalive_expiry=self._keepalive_expiry,
-                    )
-                else:
-                    self._connection = HTTP11Connection(
-                        origin=self._remote_origin,
-                        stream=stream,
-                        keepalive_expiry=self._keepalive_expiry,
-                    )
-
-                self._connected = True
-        return self._connection.handle_request(request)
+        # Establish tunnel if not already established
+        if self._tunnel_connection is None:
+            self._establish_tunnel(request)
+        
+        # Handle the actual request through the tunnel
+        return self._tunnel_connection.handle_request(request)
+    
+    def _establish_tunnel(self, request: Request) -> None:
+        """Establish a tunnel through the proxy to the target server."""
+        # Create CONNECT request to establish tunnel
+        target_host = self._remote_origin.host
+        target_port = self._remote_origin.port
+        
+        # Build the target for CONNECT request
+        if target_port:
+            target = b"%s:%d" % (target_host, target_port)
+        else:
+            target = target_host
+        
+        # Create CONNECT request
+        connect_url = URL(
+            scheme=b"http",
+            host=target_host,
+            port=target_port,
+            target=target,
+        )
+        
+        headers = merge_headers(self._proxy_headers, [
+            (b"Host", target),
+        ])
+        
+        connect_request = Request(
+            method=b"CONNECT",
+            url=connect_url,
+            headers=headers,
+            content=None,
+            extensions={},
+        )
+        
+        # Send CONNECT request to proxy
+        response = self._connection.handle_request(connect_request)
+        
+        # Check if tunnel was established successfully
+        if response.status < 200 or response.status >= 300:
+            msg = b"%d %s" % (response.status, response.extensions.get(b"reason_phrase", b""))
+            self._connection.close()
+            raise ProxyError("Proxy connection failed: %s" % msg.decode("ascii", errors="replace"))
+        
+        # Create SSL-wrapped connection to target through the tunnel
+        self._tunnel_connection = HTTP11Connection(
+            origin=self._remote_origin,
+            keepalive_expiry=self._keepalive_expiry,
+            network_backend=self._network_backend,
+            socket_options=self._socket_options,
+            ssl_context=self._ssl_context,
+            http1=self._http1,
+            http2=self._http2,
+        )
 
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._remote_origin
 
     def close(self) -> None:
+        if self._tunnel_connection is not None:
+            self._tunnel_connection.close()
         self._connection.close()
 
     def info(self) -> str:
+        if self._tunnel_connection is not None:
+            return self._tunnel_connection.info()
         return self._connection.info()
 
     def is_available(self) -> bool:
+        if self._tunnel_connection is not None:
+            return self._tunnel_connection.is_available()
         return self._connection.is_available()
 
     def has_expired(self) -> bool:
+        if self._tunnel_connection is not None:
+            return self._tunnel_connection.has_expired()
         return self._connection.has_expired()
 
     def is_idle(self) -> bool:
+        if self._tunnel_connection is not None:
+            return self._tunnel_connection.is_idle()
         return self._connection.is_idle()
 
     def is_closed(self) -> bool:
+        if self._tunnel_connection is not None:
+            return self._tunnel_connection.is_closed()
         return self._connection.is_closed()
 
     def __repr__(self) -> str:
