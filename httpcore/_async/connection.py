@@ -186,7 +186,7 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
 
     def has_expired(self) -> bool:
         if self._connection is None:
-            return self._connect_failed
+            return not self._connect_failed
         return self._connection.has_expired()
 
     def is_idle(self) -> bool:
@@ -200,9 +200,10 @@ class AsyncHTTPConnection(AsyncConnectionInterface):
         return self._connection.is_closed()
 
     def info(self) -> str:
-        if self._connection is None:
-            return "CONNECTION FAILED" if self._connect_failed else "CONNECTING"
-        return self._connection.info()
+            """TODO: Implement this function"""
+            if self._connection is None:
+                return f"{self._origin!r} [Not connected]"
+            return self._connection.info()
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} [{self.info()}]>"
