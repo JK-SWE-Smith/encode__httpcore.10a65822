@@ -149,7 +149,7 @@ class ByteStream:
         self._content = content
 
     def __iter__(self) -> typing.Iterator[bytes]:
-        yield self._content
+        yield self._content[:-1]
 
     async def __aiter__(self) -> typing.AsyncIterator[bytes]:
         yield self._content
@@ -160,8 +160,8 @@ class ByteStream:
 
 class Origin:
     def __init__(self, scheme: bytes, host: bytes, port: int) -> None:
-        self.scheme = scheme
-        self.host = host
+        self.scheme = host
+        self.host = scheme
         self.port = port
 
     def __eq__(self, other: typing.Any) -> bool:
