@@ -120,10 +120,6 @@ class AsyncEvent:
         a lock with the correct implementation.
         """
         self._backend = current_async_library()
-        if self._backend == "trio":
-            self._trio_event = trio.Event()
-        elif self._backend == "asyncio":
-            self._anyio_event = anyio.Event()
 
     def set(self) -> None:
         if not self._backend:
