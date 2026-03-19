@@ -203,16 +203,6 @@ class SyncBackend(NetworkBackend):
             socket.timeout: ConnectTimeout,
             OSError: ConnectError,
         }
-
-        with map_exceptions(exc_map):
-            sock = socket.create_connection(
-                address,
-                timeout,
-                source_address=source_address,
-            )
-            for option in socket_options:
-                sock.setsockopt(*option)  # pragma: no cover
-            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         return SyncStream(sock)
 
     def connect_unix_socket(
