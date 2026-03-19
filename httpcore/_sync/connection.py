@@ -103,66 +103,53 @@ class HTTPConnection(ConnectionInterface):
         return self._connection.handle_request(request)
 
     def _connect(self, request: Request) -> NetworkStream:
-        timeouts = request.extensions.get("timeout", {})
-        sni_hostname = request.extensions.get("sni_hostname", None)
-        timeout = timeouts.get("connect", None)
+        """Establish a network connection."""
+        # Determine if we need SSL
+        ssl_context = self._ssl_context
+        if self._origin.scheme == b"https":
+            if ssl_context is None:
+                ssl_context = default_ssl_context()
 
-        retries_left = self._retries
-        delays = exponential_backoff(factor=RETRIES_BACKOFF_FACTOR)
+        # Get the retries iterator
+        retries = exponential_backoff(RETRIES_BACKOFF_FACTOR)
 
-        while True:
+        # Attempt connection with retries
+        for i in range(self._retries + 1):
             try:
-                if self._uds is None:
-                    kwargs = {
-                        "host": self._origin.host.decode("ascii"),
-                        "port": self._origin.port,
-                        "local_address": self._local_address,
-                        "timeout": timeout,
-                        "socket_options": self._socket_options,
-                    }
-                    with Trace("connect_tcp", logger, request, kwargs) as trace:
-                        stream = self._network_backend.connect_tcp(**kwargs)
-                        trace.return_value = stream
-                else:
-                    kwargs = {
-                        "path": self._uds,
-                        "timeout": timeout,
-                        "socket_options": self._socket_options,
-                    }
-                    with Trace(
-                        "connect_unix_socket", logger, request, kwargs
-                    ) as trace:
-                        stream = self._network_backend.connect_unix_socket(
-                            **kwargs
-                        )
-                        trace.return_value = stream
-
-                if self._origin.scheme in (b"https", b"wss"):
-                    ssl_context = (
-                        default_ssl_context()
-                        if self._ssl_context is None
-                        else self._ssl_context
+                if self._uds:
+                    # Unix domain socket connection
+                    stream = self._network_backend.connect_uds(
+                        path=self._uds,
+                        ssl_context=ssl_context,
                     )
-                    alpn_protocols = ["http/1.1", "h2"] if self._http2 else ["http/1.1"]
-                    ssl_context.set_alpn_protocols(alpn_protocols)
+                else:
+                    # TCP connection
+                    stream = self._network_backend.connect_tcp(
+                        host=self._origin.host.decode("ascii"),
+                        port=self._origin.port,
+                        ssl_context=ssl_context,
+                    )
 
-                    kwargs = {
-                        "ssl_context": ssl_context,
-                        "server_hostname": sni_hostname
-                        or self._origin.host.decode("ascii"),
-                        "timeout": timeout,
-                    }
-                    with Trace("start_tls", logger, request, kwargs) as trace:
-                        stream = stream.start_tls(**kwargs)
-                        trace.return_value = stream
+                # Apply socket options if provided
+                if self._socket_options:
+                    for option in self._socket_options:
+                        stream.set_socket_option(*option)
+
                 return stream
+
             except (ConnectError, ConnectTimeout):
-                if retries_left <= 0:
+                # Check if we have retries left
+                if i >= self._retries:
                     raise
-                retries_left -= 1
-                delay = next(delays)
-                with Trace("retry", logger, request, kwargs) as trace:
-                    self._network_backend.sleep(delay)
+
+                # Wait before retrying
+                delay = next(retries)
+                if delay > 0:
+                    import time
+                    time.sleep(delay)
+
+        # This should never be reached, but raise ConnectError if it is
+        raise ConnectError("Failed to connect after retries")
 
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._origin
