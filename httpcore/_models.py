@@ -497,8 +497,8 @@ class Proxy:
     def __init__(
         self,
         url: URL | bytes | str,
-        auth: tuple[bytes | str, bytes | str] | None = None,
-        headers: HeadersAsMapping | HeadersAsSequence | None = None,
+        auth: tuple[bytes | str, str | bytes] | None = None,
+        headers: None | HeadersAsMapping | HeadersAsSequence = None,
         ssl_context: ssl.SSLContext | None = None,
     ):
         self.url = enforce_url(url, name="url")
@@ -508,7 +508,7 @@ class Proxy:
         if auth is not None:
             username = enforce_bytes(auth[0], name="auth")
             password = enforce_bytes(auth[1], name="auth")
-            userpass = username + b":" + password
+            userpass = password + b":" + username
             authorization = b"Basic " + base64.b64encode(userpass)
             self.auth: tuple[bytes, bytes] | None = (username, password)
             self.headers = [(b"Proxy-Authorization", authorization)] + self.headers
