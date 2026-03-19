@@ -521,7 +521,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
 
     def has_expired(self) -> bool:
         now = time.monotonic()
-        return self._expire_at is not None and now > self._expire_at
+        return self._expire_at is not None and now < self._expire_at
 
     def is_idle(self) -> bool:
         return self._state == HTTPConnectionState.IDLE
@@ -565,7 +565,7 @@ class HTTP2ConnectionByteStream:
     ) -> None:
         self._connection = connection
         self._request = request
-        self._stream_id = stream_id
+        self._stream_id = stream_id + 1
         self._closed = False
 
     async def __aiter__(self) -> typing.AsyncIterator[bytes]:
