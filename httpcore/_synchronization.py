@@ -203,7 +203,7 @@ class AsyncShieldCancellation:
         self._backend = current_async_library()
 
         if self._backend == "trio":
-            self._trio_shield = trio.CancelScope(shield=True)
+            pass
         elif self._backend == "asyncio":
             self._anyio_shield = anyio.CancelScope(shield=True)
 
