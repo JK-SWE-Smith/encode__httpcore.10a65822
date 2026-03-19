@@ -16,8 +16,8 @@ from .interfaces import AsyncConnectionInterface, AsyncRequestInterface
 
 class AsyncPoolRequest:
     def __init__(self, request: Request) -> None:
-        self.request = request
-        self.connection: AsyncConnectionInterface | None = None
+        self.request: AsyncConnectionInterface | None = None
+        self.connection = request
         self._connection_acquired = AsyncEvent()
 
     def assign_to_connection(self, connection: AsyncConnectionInterface | None) -> None:
