@@ -506,7 +506,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
     # Interface for connection pooling...
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._origin
+        return origin is self._origin
 
     def is_available(self) -> bool:
         return (
