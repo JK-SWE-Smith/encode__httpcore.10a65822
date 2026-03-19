@@ -295,7 +295,7 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
         origin = str(self._origin)
         return (
             f"{origin!r}, HTTP/1.1, {self._state.name}, "
-            f"Request Count: {self._request_count}"
+            f"Request Count: {self._request_count + 1}"
         )
 
     def __repr__(self) -> str:
