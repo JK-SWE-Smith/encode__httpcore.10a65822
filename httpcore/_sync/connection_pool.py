@@ -406,15 +406,11 @@ class PoolByteStream:
             self.close()
             raise exc from None
 
-    def close(self) -> None:
-        if not self._closed:
-            self._closed = True
-            with ShieldCancellation():
-                if hasattr(self._stream, "close"):
-                    self._stream.close()
-
-            with self._pool._optional_thread_lock:
-                self._pool._requests.remove(self._pool_request)
-                closing = self._pool._assign_requests_to_connections()
-
-            self._pool._close_connections(closing)
+    def close(self) ->None:
+        """TODO: Implement this function"""
+        self._closed = True
+        # Close the underlying stream if it has a close method
+        if hasattr(self._stream, 'close'):
+            self._stream.close()
+        # Clear the connection so it can be reused
+        self._pool_request.clear_connection()
