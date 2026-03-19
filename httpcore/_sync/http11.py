@@ -341,11 +341,9 @@ class HTTP11ConnectionByteStream:
                 self.close()
             raise exc
 
-    def close(self) -> None:
-        if not self._closed:
-            self._closed = True
-            with Trace("response_closed", logger, self._request):
-                self._connection._response_closed()
+    def close(self) ->None:
+        """TODO: Implement this function"""
+        self._connection._response_closed()
 
 
 class HTTP11UpgradeStream(NetworkStream):
