@@ -532,7 +532,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
     def info(self) -> str:
         origin = str(self._origin)
         return (
-            f"{origin!r}, HTTP/2, {self._state.name}, "
+            f"{origin!r}, HTTP/2, {str(self._state)}, "
             f"Request Count: {self._request_count}"
         )
 
