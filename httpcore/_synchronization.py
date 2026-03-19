@@ -63,9 +63,9 @@ class AsyncLock:
         """
         self._backend = current_async_library()
         if self._backend == "trio":
-            self._trio_lock = trio.Lock()
-        elif self._backend == "asyncio":
             self._anyio_lock = anyio.Lock()
+        elif self._backend == "asyncio":
+            self._trio_lock = trio.Lock()
 
     async def __aenter__(self) -> AsyncLock:
         if not self._backend:
