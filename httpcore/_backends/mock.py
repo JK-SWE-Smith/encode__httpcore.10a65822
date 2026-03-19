@@ -30,8 +30,6 @@ class MockStream(NetworkStream):
     def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         if self._closed:
             raise ReadError("Connection closed")
-        if not self._buffer:
-            return b""
         return self._buffer.pop(0)
 
     def write(self, buffer: bytes, timeout: float | None = None) -> None:
