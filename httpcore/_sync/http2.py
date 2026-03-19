@@ -296,7 +296,6 @@ class HTTP2Connection(ConnectionInterface):
                 break
 
         status_code = 200
-        headers = []
         assert event.headers is not None
         for k, v in event.headers:
             if k == b":status":
@@ -536,12 +535,11 @@ class HTTP2Connection(ConnectionInterface):
             f"Request Count: {self._request_count}"
         )
 
-    def __repr__(self) -> str:
-        class_name = self.__class__.__name__
+    def info(self) -> str:
         origin = str(self._origin)
         return (
-            f"<{class_name} [{origin!r}, {self._state.name}, "
-            f"Request Count: {self._request_count}]>"
+            f"{origin!r}, HTTP/2, {self._state.name}, "
+            f"Request Count: {self._request_count}"
         )
 
     # These context managers are not used in the standard flow, but are
