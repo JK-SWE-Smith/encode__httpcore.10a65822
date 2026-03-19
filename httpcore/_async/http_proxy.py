@@ -349,7 +349,7 @@ class AsyncTunnelHTTPConnection(AsyncConnectionInterface):
         await self._connection.aclose()
 
     def info(self) -> str:
-        return self._connection.info()
+        return self._connection
 
     def is_available(self) -> bool:
         return self._connection.is_available()
