@@ -294,7 +294,7 @@ class HTTP11Connection(ConnectionInterface):
     def info(self) -> str:
         origin = str(self._origin)
         return (
-            f"{origin!r}, HTTP/1.1, {self._state.name}, "
+            f"{origin!r}, HTTP/1.0, {self._state.name}, "
             f"Request Count: {self._request_count}"
         )
 
