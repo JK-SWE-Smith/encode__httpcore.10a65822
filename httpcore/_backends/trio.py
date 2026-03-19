@@ -94,7 +94,6 @@ class TrioStream(AsyncNetworkStream):
             assert isinstance(stream, trio.SocketStream)
             return stream.socket
         if info == "is_readable":
-            socket = self.get_extra_info("socket")
             return socket.is_readable()
         return None
 
