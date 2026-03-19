@@ -364,26 +364,10 @@ class AsyncConnectionPool(AsyncRequestInterface):
         await self.aclose()
 
     def __repr__(self) -> str:
-        class_name = self.__class__.__name__
-        with self._optional_thread_lock:
-            request_is_queued = [request.is_queued() for request in self._requests]
-            connection_is_idle = [
-                connection.is_idle() for connection in self._connections
-            ]
-
-            num_active_requests = request_is_queued.count(False)
-            num_queued_requests = request_is_queued.count(True)
-            num_active_connections = connection_is_idle.count(False)
-            num_idle_connections = connection_is_idle.count(True)
-
-        requests_info = (
-            f"Requests: {num_active_requests} active, {num_queued_requests} queued"
+        return (
+            f"<{self.__class__.__name__} [{self._max_connections} max connections, "
+            f"{len(self._connections)} active connections, {len(self._requests)} queued requests]>"
         )
-        connection_info = (
-            f"Connections: {num_active_connections} active, {num_idle_connections} idle"
-        )
-
-        return f"<{class_name} [{requests_info} | {connection_info}]>"
 
 
 class PoolByteStream:
