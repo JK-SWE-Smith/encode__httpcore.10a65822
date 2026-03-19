@@ -20,14 +20,6 @@ except ImportError:  # pragma: nocover
 
 
 def current_async_library() -> str:
-    # Determine if we're running under trio or asyncio.
-    # See https://sniffio.readthedocs.io/en/latest/
-    try:
-        import sniffio
-    except ImportError:  # pragma: nocover
-        environment = "asyncio"
-    else:
-        environment = sniffio.current_async_library()
 
     if environment not in ("asyncio", "trio"):  # pragma: nocover
         raise RuntimeError("Running under an unsupported async environment.")
