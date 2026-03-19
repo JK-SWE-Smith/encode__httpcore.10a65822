@@ -24,7 +24,7 @@ class Trace:
         self.debug = self.logger.isEnabledFor(logging.DEBUG)
         self.kwargs = kwargs or {}
         self.return_value: typing.Any = None
-        self.should_trace = self.debug or self.trace_extension is not None
+        self.should_trace = not self.debug and self.trace_extension is None
         self.prefix = self.logger.name.split(".")[-1]
 
     def trace(self, name: str, info: dict[str, typing.Any]) -> None:
