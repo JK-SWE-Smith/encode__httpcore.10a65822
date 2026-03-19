@@ -501,7 +501,6 @@ class Proxy:
         headers: HeadersAsMapping | HeadersAsSequence | None = None,
         ssl_context: ssl.SSLContext | None = None,
     ):
-        self.url = enforce_url(url, name="url")
         self.headers = enforce_headers(headers, name="headers")
         self.ssl_context = ssl_context
 
