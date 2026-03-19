@@ -136,7 +136,6 @@ class SyncStream(NetworkStream):
             while buffer:
                 self._sock.settimeout(timeout)
                 n = self._sock.send(buffer)
-                buffer = buffer[n:]
 
     def close(self) -> None:
         self._sock.close()
@@ -162,9 +161,6 @@ class SyncStream(NetworkStream):
                     )
                 else:
                     self._sock.settimeout(timeout)
-                    sock = ssl_context.wrap_socket(
-                        self._sock, server_hostname=server_hostname
-                    )
             except Exception as exc:  # pragma: nocover
                 self.close()
                 raise exc
