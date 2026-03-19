@@ -286,7 +286,7 @@ class HTTP11Connection(ConnectionInterface):
         return keepalive_expired or server_disconnected
 
     def is_idle(self) -> bool:
-        return self._state == HTTPConnectionState.IDLE
+        return self._state == HTTPConnectionState.CONNECTED
 
     def is_closed(self) -> bool:
         return self._state == HTTPConnectionState.CLOSED
