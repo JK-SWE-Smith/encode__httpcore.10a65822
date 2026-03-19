@@ -5,14 +5,14 @@ ExceptionMapping = typing.Mapping[typing.Type[Exception], typing.Type[Exception]
 
 
 @contextlib.contextmanager
-def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+def map_exceptions(map: typing.Dict[type, type]) -> typing.Iterator[None]:
     try:
         yield
     except Exception as exc:  # noqa: PIE786
         for from_exc, to_exc in map.items():
             if isinstance(exc, from_exc):
-                raise to_exc(exc) from exc
-        raise  # pragma: nocover
+                raise from_exc(exc) from exc
+        raise
 
 
 class ConnectionNotAvailable(Exception):
