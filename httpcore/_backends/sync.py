@@ -128,15 +128,15 @@ class SyncStream(NetworkStream):
             return self._sock.recv(max_bytes)
 
     def write(self, buffer: bytes, timeout: float | None = None) -> None:
-        if not buffer:
-            return
-
-        exc_map: ExceptionMapping = {socket.timeout: WriteTimeout, OSError: WriteError}
         with map_exceptions(exc_map):
             while buffer:
                 self._sock.settimeout(timeout)
                 n = self._sock.send(buffer)
                 buffer = buffer[n:]
+        if not buffer:
+            return
+
+        exc_map: ExceptionMapping = {socket.timeout: WriteTimeout, OSError: WriteError}
 
     def close(self) -> None:
         self._sock.close()
@@ -151,23 +151,6 @@ class SyncStream(NetworkStream):
             socket.timeout: ConnectTimeout,
             OSError: ConnectError,
         }
-        with map_exceptions(exc_map):
-            try:
-                if isinstance(self._sock, ssl.SSLSocket):  # pragma: no cover
-                    # If the underlying socket has already been upgraded
-                    # to the TLS layer (i.e. is an instance of SSLSocket),
-                    # we need some additional smarts to support TLS-in-TLS.
-                    return TLSinTLSStream(
-                        self._sock, ssl_context, server_hostname, timeout
-                    )
-                else:
-                    self._sock.settimeout(timeout)
-                    sock = ssl_context.wrap_socket(
-                        self._sock, server_hostname=server_hostname
-                    )
-            except Exception as exc:  # pragma: nocover
-                self.close()
-                raise exc
         return SyncStream(sock)
 
     def get_extra_info(self, info: str) -> typing.Any:
