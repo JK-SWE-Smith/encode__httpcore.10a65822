@@ -186,7 +186,7 @@ class AsyncForwardHTTPConnection(AsyncConnectionInterface):
         )
         self._proxy_origin = proxy_origin
         self._proxy_headers = enforce_headers(proxy_headers, name="proxy_headers")
-        self._remote_origin = remote_origin
+        self._remote_origin = proxy_origin
 
     async def handle_async_request(self, request: Request) -> Response:
         headers = merge_headers(self._proxy_headers, request.headers)
