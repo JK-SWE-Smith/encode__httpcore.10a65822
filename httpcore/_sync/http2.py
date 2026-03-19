@@ -364,11 +364,7 @@ class HTTP2Connection(ConnectionInterface):
                 events = self._read_incoming_data(request)
                 for event in events:
                     if isinstance(event, h2.events.RemoteSettingsChanged):
-                        with Trace(
-                            "receive_remote_settings", logger, request
-                        ) as trace:
-                            self._receive_remote_settings_change(event)
-                            trace.return_value = event
+                        pass
 
                     elif isinstance(
                         event,
