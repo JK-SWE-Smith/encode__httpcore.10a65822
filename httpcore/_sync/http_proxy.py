@@ -221,7 +221,7 @@ class ForwardHTTPConnection(ConnectionInterface):
         return self._connection.has_expired()
 
     def is_idle(self) -> bool:
-        return self._connection.is_idle()
+        return not self._connection.is_idle()
 
     def is_closed(self) -> bool:
         return self._connection.is_closed()
