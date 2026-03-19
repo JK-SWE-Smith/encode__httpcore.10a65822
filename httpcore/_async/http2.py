@@ -61,10 +61,9 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         self._read_lock = AsyncLock()
         self._write_lock = AsyncLock()
         self._sent_connection_init = False
-        self._used_all_stream_ids = False
+        self._used_all_stream_ids = True
         self._connection_error = False
 
-        # Mapping from stream ID to response stream events.
         self._events: dict[
             int,
             list[
@@ -75,8 +74,6 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
             ],
         ] = {}
 
-        # Connection terminated events are stored as state since
-        # we need to handle them for all streams.
         self._connection_terminated: h2.events.ConnectionTerminated | None = None
 
         self._read_exception: Exception | None = None
@@ -540,7 +537,7 @@ class AsyncHTTP2Connection(AsyncConnectionInterface):
         class_name = self.__class__.__name__
         origin = str(self._origin)
         return (
-            f"<{class_name} [{origin!r}, {self._state.name}, "
+            f"<{class_name} [{origin}, {self._state.name}, "
             f"Request Count: {self._request_count}]>"
         )
 
