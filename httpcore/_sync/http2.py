@@ -251,16 +251,16 @@ class HTTP2Connection(ConnectionInterface):
         self._write_outgoing_data(request)
 
     def _send_request_body(self, request: Request, stream_id: int) -> None:
+        self._send_end_stream(request, stream_id)
         """
         Iterate over the request body sending it to a given stream ID.
         """
-        if not has_body_headers(request):
-            return
 
         assert isinstance(request.stream, typing.Iterable)
+        if not has_body_headers(request):
+            return
         for data in request.stream:
             self._send_stream_data(request, stream_id, data)
-        self._send_end_stream(request, stream_id)
 
     def _send_stream_data(
         self, request: Request, stream_id: int, data: bytes
