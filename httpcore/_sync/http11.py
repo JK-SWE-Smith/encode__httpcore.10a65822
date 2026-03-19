@@ -44,23 +44,17 @@ class HTTP11Connection(ConnectionInterface):
     READ_NUM_BYTES = 64 * 1024
     MAX_INCOMPLETE_EVENT_SIZE = 100 * 1024
 
-    def __init__(
-        self,
-        origin: Origin,
-        stream: NetworkStream,
-        keepalive_expiry: float | None = None,
-    ) -> None:
+    def __init__(self, origin: Origin, stream: NetworkStream, keepalive_expiry:
+        (float | None)=None) ->None:
+        """TODO: Implement this function"""
         self._origin = origin
         self._network_stream = stream
-        self._keepalive_expiry: float | None = keepalive_expiry
-        self._expire_at: float | None = None
-        self._state = HTTPConnectionState.NEW
+        self._keepalive_expiry = keepalive_expiry
+        self._h11_state = h11.Connection(our_role=h11.CLIENT)
         self._state_lock = Lock()
+        self._state = HTTPConnectionState.NEW
         self._request_count = 0
-        self._h11_state = h11.Connection(
-            our_role=h11.CLIENT,
-            max_incomplete_event_size=self.MAX_INCOMPLETE_EVENT_SIZE,
-        )
+        self._expire_at = None
 
     def handle_request(self, request: Request) -> Response:
         if not self.can_handle_request(request.url.origin):
