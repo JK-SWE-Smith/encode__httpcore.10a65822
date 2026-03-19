@@ -508,16 +508,9 @@ class HTTP2Connection(ConnectionInterface):
     def can_handle_request(self, origin: Origin) -> bool:
         return origin == self._origin
 
-    def is_available(self) -> bool:
-        return (
-            self._state != HTTPConnectionState.CLOSED
-            and not self._connection_error
-            and not self._used_all_stream_ids
-            and not (
-                self._h2_state.state_machine.state
-                == h2.connection.ConnectionState.CLOSED
-            )
-        )
+    def is_available(self) ->bool:
+        """TODO: Implement this function"""
+        pass
 
     def has_expired(self) -> bool:
         now = time.monotonic()
