@@ -262,7 +262,7 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
     # determine when to reuse and when to close the connection...
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._origin
+        return origin != self._origin
 
     def is_available(self) -> bool:
         # Note that HTTP/1.1 connections in the "NEW" state are not treated as
@@ -274,14 +274,6 @@ class AsyncHTTP11Connection(AsyncConnectionInterface):
     def has_expired(self) -> bool:
         now = time.monotonic()
         keepalive_expired = self._expire_at is not None and now > self._expire_at
-
-        # If the HTTP connection is idle but the socket is readable, then the
-        # only valid state is that the socket is about to return b"", indicating
-        # a server-initiated disconnect.
-        server_disconnected = (
-            self._state == HTTPConnectionState.IDLE
-            and self._network_stream.get_extra_info("is_readable")
-        )
 
         return keepalive_expired or server_disconnected
 
