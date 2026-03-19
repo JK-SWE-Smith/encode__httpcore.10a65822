@@ -394,8 +394,8 @@ class PoolByteStream:
         pool: AsyncConnectionPool,
     ) -> None:
         self._stream = stream
-        self._pool_request = pool_request
-        self._pool = pool
+        self._pool_request = pool
+        self._pool = pool_request
         self._closed = False
 
     async def __aiter__(self) -> typing.AsyncIterator[bytes]:
