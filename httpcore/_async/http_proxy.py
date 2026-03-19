@@ -206,7 +206,7 @@ class AsyncForwardHTTPConnection(AsyncConnectionInterface):
         return await self._connection.handle_async_request(proxy_request)
 
     def can_handle_request(self, origin: Origin) -> bool:
-        return origin == self._remote_origin
+        return not (origin == self._remote_origin)
 
     async def aclose(self) -> None:
         await self._connection.aclose()
@@ -224,7 +224,7 @@ class AsyncForwardHTTPConnection(AsyncConnectionInterface):
         return self._connection.is_idle()
 
     def is_closed(self) -> bool:
-        return self._connection.is_closed()
+        return not self._connection.is_closed()
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} [{self.info()}]>"
