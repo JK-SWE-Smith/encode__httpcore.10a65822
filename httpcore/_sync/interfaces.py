@@ -18,23 +18,21 @@ from .._models import (
 
 
 class RequestInterface:
-    def request(
-        self,
-        method: bytes | str,
-        url: URL | bytes | str,
-        *,
-        headers: HeaderTypes = None,
-        content: bytes | typing.Iterator[bytes] | None = None,
-        extensions: Extensions | None = None,
-    ) -> Response:
-        # Strict type checking on our parameters.
+
+    def request(self, method: (bytes | str), url: (URL | bytes | str), *,
+        headers: HeaderTypes=None, content: (bytes | typing.Iterator[bytes] |
+        None)=None, extensions: (Extensions | None)=None) -> Response:
+        # Convert method to bytes
         method = enforce_bytes(method, name="method")
-        url = enforce_url(url, name="url")
+        # Convert url to URL
+        url = enforce_url(url)
+        # Convert headers
         headers = enforce_headers(headers, name="headers")
-
-        # Include Host header, and optionally Content-Length or Transfer-Encoding.
-        headers = include_request_headers(headers, url=url, content=content)
-
+        
+        # Include request headers
+        headers = include_request_headers(headers, extensions=extensions)
+        
+        # Create request
         request = Request(
             method=method,
             url=url,
@@ -42,31 +40,26 @@ class RequestInterface:
             content=content,
             extensions=extensions,
         )
-        response = self.handle_request(request)
-        try:
-            response.read()
-        finally:
-            response.close()
-        return response
+        
+        # Handle request
+        return self.handle_request(request)
 
     @contextlib.contextmanager
-    def stream(
-        self,
-        method: bytes | str,
-        url: URL | bytes | str,
-        *,
-        headers: HeaderTypes = None,
-        content: bytes | typing.Iterator[bytes] | None = None,
-        extensions: Extensions | None = None,
-    ) -> typing.Iterator[Response]:
-        # Strict type checking on our parameters.
+    def stream(self, method: (bytes | str), url: (URL | bytes | str), *,
+        headers: HeaderTypes=None, content: (bytes | typing.Iterator[bytes] |
+        None)=None, extensions: (Extensions | None)=None) -> typing.Iterator[
+        Response]:
+        # Convert method to bytes
         method = enforce_bytes(method, name="method")
-        url = enforce_url(url, name="url")
+        # Convert url to URL
+        url = enforce_url(url)
+        # Convert headers
         headers = enforce_headers(headers, name="headers")
-
-        # Include Host header, and optionally Content-Length or Transfer-Encoding.
-        headers = include_request_headers(headers, url=url, content=content)
-
+        
+        # Include request headers
+        headers = include_request_headers(headers, extensions=extensions)
+        
+        # Create request
         request = Request(
             method=method,
             url=url,
@@ -74,13 +67,15 @@ class RequestInterface:
             content=content,
             extensions=extensions,
         )
-        response = self.handle_request(request)
-        try:
+        
+        # Handle request
+        with contextlib.ExitStack() as stack:
+            response = self.handle_request(request)
+            stack.enter_context(response)
             yield response
-        finally:
-            response.close()
 
     def handle_request(self, request: Request) -> Response:
+        """TODO: Implement this function"""
         raise NotImplementedError()  # pragma: nocover
 
 
