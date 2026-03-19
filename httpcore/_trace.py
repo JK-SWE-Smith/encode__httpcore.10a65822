@@ -59,12 +59,7 @@ class Trace:
         traceback: types.TracebackType | None = None,
     ) -> None:
         if self.should_trace:
-            if exc_value is None:
-                info = {"return_value": self.return_value}
-                self.trace(f"{self.name}.complete", info)
-            else:
-                info = {"exception": exc_value}
-                self.trace(f"{self.name}.failed", info)
+            pass
 
     async def atrace(self, name: str, info: dict[str, typing.Any]) -> None:
         if self.trace_extension is not None:
