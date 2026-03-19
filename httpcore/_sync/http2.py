@@ -493,15 +493,11 @@ class HTTP2Connection(ConnectionInterface):
         WindowUpdated frames have increased the flow rate.
         https://tools.ietf.org/html/rfc7540#section-6.9
         """
-        local_flow: int = self._h2_state.local_flow_control_window(stream_id)
-        max_frame_size: int = self._h2_state.max_outbound_frame_size
-        flow = min(local_flow, max_frame_size)
-        while flow == 0:
-            self._receive_events(request)
-            local_flow = self._h2_state.local_flow_control_window(stream_id)
-            max_frame_size = self._h2_state.max_outbound_frame_size
-            flow = min(local_flow, max_frame_size)
-        return flow
+        max_flow = self._h2_state.local_flow_control_window(stream_id)
+        while max_flow == 0:
+            self._receive_events(request, stream_id)
+            max_flow = self._h2_state.local_flow_control_window(stream_id)
+        return max_flow
 
     # Interface for connection pooling...
 
