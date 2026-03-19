@@ -407,19 +407,15 @@ class HTTP2Connection(ConnectionInterface):
                     self._max_streams -= 1
 
     def _response_closed(self, stream_id: int) -> None:
-        self._max_streams_semaphore.release()
-        del self._events[stream_id]
-        with self._state_lock:
-            if self._connection_terminated and not self._events:
-                self.close()
+        # Clean up events for this stream
+        self._events.pop(stream_id, None)
 
-            elif self._state == HTTPConnectionState.ACTIVE and not self._events:
-                self._state = HTTPConnectionState.IDLE
-                if self._keepalive_expiry is not None:
-                    now = time.monotonic()
-                    self._expire_at = now + self._keepalive_expiry
-                if self._used_all_stream_ids:  # pragma: nocover
-                    self.close()
+        # Release the stream slot so another request can use it
+        self._max_streams_semaphore.release()
+
+        # If there are no more active streams, mark the connection as idle
+        if not self._events:
+            self._state = HTTPConnectionState.IDLE
 
     def close(self) -> None:
         # Note that this method unilaterally closes the connection, and does
