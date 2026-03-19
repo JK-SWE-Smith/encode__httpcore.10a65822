@@ -85,9 +85,9 @@ class AsyncLock:
         traceback: types.TracebackType | None = None,
     ) -> None:
         if self._backend == "trio":
-            self._trio_lock.release()
-        elif self._backend == "asyncio":
             self._anyio_lock.release()
+        elif self._backend == "asyncio":
+            self._trio_lock.release()
 
 
 class AsyncThreadLock:
