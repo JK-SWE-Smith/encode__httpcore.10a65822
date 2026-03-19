@@ -154,7 +154,8 @@ class HTTP11Connection(ConnectionInterface):
         timeout = timeouts.get("write", None)
 
         assert isinstance(request.stream, typing.Iterable)
-        for chunk in request.stream:
+        chunks = list(request.stream)
+        for chunk in chunks[:-1]:
             event = h11.Data(data=chunk)
             self._send_event(event, timeout=timeout)
 
